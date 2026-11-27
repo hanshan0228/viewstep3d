@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { db, type PlanType } from '@/lib/db';
-import { createPayPalOrder } from '@/lib/paypal';
+import {
+  createPayPalOrder,
+  createPayPalSubscription,
+  ensurePayPalSubscriptionPlans,
+} from '@/lib/paypal';
 import { createWaffoClient, getWaffoProductId, isWaffoConfigured } from '@/lib/waffo';
 
 const PLAN_PRICES_CENTS: Record<Exclude<PlanType, 'free'>, number> = {
@@ -64,10 +68,46 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  // 2. Fallback: PayPal Checkout
+  // 2. Fallback: PayPal Checkout (Subscriptions for Pro/Studio, One-time Order for Starter)
   if (cfg.paypalClientId && cfg.paypalClientSecret) {
-    const returnUrl = `${origin}/api/billing/paypal/capture?orderId=${orderId}&userId=${user.id}&plan=${plan}&amountCents=${amountCents}`;
     const cancelUrl = `${origin}/pricing?canceled=1`;
+
+    if (plan === 'pro' || plan === 'studio') {
+      let proPlanId = cfg.paypalProPlanId;
+      let studioPlanId = cfg.paypalStudioPlanId;
+
+      if (!proPlanId || !studioPlanId) {
+        const provisioned = await ensurePayPalSubscriptionPlans(cfg);
+        proPlanId = provisioned.proPlanId;
+        studioPlanId = provisioned.studioPlanId;
+        if (provisioned.changed) {
+          await db.updateConfig({
+            paypalProductId: provisioned.productId,
+            paypalProPlanId: provisioned.proPlanId,
+            paypalStudioPlanId: provisioned.studioPlanId,
+          });
+        }
+      }
+
+      const planId = plan === 'studio' ? studioPlanId : proPlanId;
+      const returnUrl = `${origin}/api/billing/paypal/subscription-return?orderId=${orderId}&userId=${user.id}&plan=${plan}&amountCents=${amountCents}`;
+      const sub = await createPayPalSubscription({
+        cfg,
+        planId,
+        customId: `${user.id}|${orderId}|${plan}`,
+        returnUrl,
+        cancelUrl,
+      });
+
+      return NextResponse.json({
+        mode: 'paypal_subscription',
+        checkoutUrl: sub.approveUrl,
+        orderId,
+        subscriptionId: sub.subscriptionId,
+      });
+    }
+
+    const returnUrl = `${origin}/api/billing/paypal/capture?orderId=${orderId}&userId=${user.id}&plan=${plan}&amountCents=${amountCents}`;
 
     const pp = await createPayPalOrder({
       cfg,

@@ -28,6 +28,10 @@ export async function GET() {
       paypalClientId: cfg.paypalClientId,
       paypalClientSecretMasked: maskSecret(cfg.paypalClientSecret),
       paypalMode: cfg.paypalMode,
+      paypalProductId: cfg.paypalProductId,
+      paypalProPlanId: cfg.paypalProPlanId,
+      paypalStudioPlanId: cfg.paypalStudioPlanId,
+      paypalWebhookId: cfg.paypalWebhookId,
       waffoMerchantId: cfg.waffoMerchantId,
       waffoPrivateKeyMasked: maskSecret(cfg.waffoPrivateKey),
       waffoEnv: cfg.waffoEnv,
@@ -80,6 +84,18 @@ export async function POST(req: NextRequest) {
   }
   if (body.paypalMode === 'live' || body.paypalMode === 'sandbox') {
     patch.paypalMode = body.paypalMode;
+  }
+  if (typeof body.paypalProductId === 'string') {
+    patch.paypalProductId = body.paypalProductId.trim();
+  }
+  if (typeof body.paypalProPlanId === 'string') {
+    patch.paypalProPlanId = body.paypalProPlanId.trim();
+  }
+  if (typeof body.paypalStudioPlanId === 'string') {
+    patch.paypalStudioPlanId = body.paypalStudioPlanId.trim();
+  }
+  if (typeof body.paypalWebhookId === 'string') {
+    patch.paypalWebhookId = body.paypalWebhookId.trim();
   }
   if (typeof body.waffoMerchantId === 'string' && body.waffoMerchantId.trim()) {
     patch.waffoMerchantId = body.waffoMerchantId.trim();

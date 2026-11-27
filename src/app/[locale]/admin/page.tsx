@@ -15,6 +15,10 @@ interface AdminPayload {
     paypalClientId: string;
     paypalClientSecretMasked: string;
     paypalMode: 'sandbox' | 'live';
+    paypalProductId?: string;
+    paypalProPlanId?: string;
+    paypalStudioPlanId?: string;
+    paypalWebhookId?: string;
     waffoMerchantId?: string;
     waffoPrivateKeyMasked?: string;
     waffoEnv?: 'test' | 'prod';
@@ -59,6 +63,10 @@ export default function AdminPage() {
   const [paypalClientId, setPaypalClientId] = useState('');
   const [paypalClientSecret, setPaypalClientSecret] = useState('');
   const [paypalMode, setPaypalMode] = useState<'sandbox' | 'live'>('sandbox');
+  const [paypalProPlanId, setPaypalProPlanId] = useState('');
+  const [paypalStudioPlanId, setPaypalStudioPlanId] = useState('');
+  const [paypalWebhookId, setPaypalWebhookId] = useState('');
+  const [provisioningPayPal, setProvisioningPayPal] = useState(false);
   const [waffoMerchantId, setWaffoMerchantId] = useState('');
   const [waffoPrivateKey, setWaffoPrivateKey] = useState('');
   const [waffoEnv, setWaffoEnv] = useState<'test' | 'prod'>('test');
@@ -82,6 +90,9 @@ export default function AdminPage() {
       setOpenaiImageModel(json.config.openaiImageModel);
       setPaypalClientId(json.config.paypalClientId || '');
       setPaypalMode(json.config.paypalMode || 'sandbox');
+      setPaypalProPlanId(json.config.paypalProPlanId || '');
+      setPaypalStudioPlanId(json.config.paypalStudioPlanId || '');
+      setPaypalWebhookId(json.config.paypalWebhookId || '');
       setWaffoMerchantId(json.config.waffoMerchantId || '');
       setWaffoEnv(json.config.waffoEnv || 'test');
       setWaffoStarterProductId(json.config.waffoStarterProductId || '');
@@ -113,6 +124,9 @@ export default function AdminPage() {
         paypalClientId: paypalClientId || undefined,
         paypalClientSecret: paypalClientSecret || undefined,
         paypalMode,
+        paypalProPlanId,
+        paypalStudioPlanId,
+        paypalWebhookId,
         waffoMerchantId: waffoMerchantId || undefined,
         waffoPrivateKey: waffoPrivateKey || undefined,
         waffoEnv,
@@ -394,14 +408,41 @@ export default function AdminPage() {
           </div>
         </div>
 
-        <h3 className="pt-2 text-sm font-semibold text-slate-900">
-          PayPal Checkout Configuration{' '}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <h3 className="text-sm font-semibold text-slate-900">
+            PayPal Checkout &amp; Subscriptions{' '}
+            {data.config.hasPayPal && (
+              <span className="ml-2 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-700">
+                ACTIVE ({data.config.paypalMode.toUpperCase()})
+              </span>
+            )}
+          </h3>
           {data.config.hasPayPal && (
-            <span className="ml-2 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-700">
-              ACTIVE ({data.config.paypalMode.toUpperCase()})
-            </span>
+            <button
+              type="button"
+              disabled={provisioningPayPal}
+              onClick={async () => {
+                setProvisioningPayPal(true);
+                setMsg(null);
+                try {
+                  const res = await fetch('/api/admin/paypal/provision', { method: 'POST' });
+                  const json = (await res.json()) as { ok?: boolean; error?: string; proPlanId?: string; studioPlanId?: string };
+                  if (res.ok && json.ok) {
+                    setMsg(`PayPal Subscription Plans ready: Pro (${json.proPlanId}), Studio (${json.studioPlanId})`);
+                    loadAdmin();
+                  } else {
+                    setMsg(json.error || 'Failed to provision PayPal plans');
+                  }
+                } finally {
+                  setProvisioningPayPal(false);
+                }
+              }}
+              className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+            >
+              {provisioningPayPal ? 'Creating Plans...' : 'Auto-Create Pro & Studio Plans'}
+            </button>
           )}
-        </h3>
+        </div>
         <div className="grid gap-4 md:grid-cols-3">
           <div>
             <label className="block text-xs text-slate-600">PayPal Mode</label>
@@ -438,6 +479,36 @@ export default function AdminPage() {
               placeholder="Leave blank to keep existing"
               value={paypalClientSecret}
               onChange={(e) => setPaypalClientSecret(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-slate-600">Pro Monthly Plan ID ($14.90/mo)</label>
+            <input
+              type="text"
+              placeholder="P-... (auto-created if empty)"
+              value={paypalProPlanId}
+              onChange={(e) => setPaypalProPlanId(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-slate-600">Studio Annual Plan ID ($118.80/yr)</label>
+            <input
+              type="text"
+              placeholder="P-... (auto-created if empty)"
+              value={paypalStudioPlanId}
+              onChange={(e) => setPaypalStudioPlanId(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-slate-600">PayPal Webhook ID</label>
+            <input
+              type="text"
+              placeholder="Webhook ID for /api/billing/paypal/webhook"
+              value={paypalWebhookId}
+              onChange={(e) => setPaypalWebhookId(e.target.value)}
               className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
             />
           </div>

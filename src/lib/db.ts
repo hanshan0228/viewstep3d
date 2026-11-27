@@ -81,6 +81,10 @@ export interface AppConfig {
   paypalClientId: string;
   paypalClientSecret: string;
   paypalMode: 'sandbox' | 'live';
+  paypalProductId: string;
+  paypalProPlanId: string;
+  paypalStudioPlanId: string;
+  paypalWebhookId: string;
   waffoMerchantId: string;
   waffoPrivateKey: string;
   waffoEnv: 'test' | 'prod';
@@ -754,6 +758,10 @@ export const db = {
         stored.paypalMode === 'live' || process.env.PAYPAL_MODE === 'live'
           ? 'live'
           : 'sandbox',
+      paypalProductId: stored.paypalProductId || process.env.PAYPAL_PRODUCT_ID || '',
+      paypalProPlanId: stored.paypalProPlanId || process.env.PAYPAL_PRO_PLAN_ID || '',
+      paypalStudioPlanId: stored.paypalStudioPlanId || process.env.PAYPAL_STUDIO_PLAN_ID || '',
+      paypalWebhookId: stored.paypalWebhookId || process.env.PAYPAL_WEBHOOK_ID || '',
       waffoMerchantId: stored.waffoMerchantId || process.env.WAFFO_MERCHANT_ID || '',
       waffoPrivateKey: stored.waffoPrivateKey || process.env.WAFFO_PRIVATE_KEY || '',
       waffoEnv:

@@ -124,3 +124,236 @@ export async function capturePayPalOrder(cfg: AppConfig, paypalOrderId: string) 
     }>;
   };
 }
+
+export async function createPayPalProduct(cfg: AppConfig): Promise<string> {
+  const base = getPayPalBaseUrl(cfg.paypalMode);
+  const token = await getPayPalAccessToken(cfg);
+
+  const res = await fetch(`${base}/v1/catalogs/products`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'PayPal-Request-Id': `viewstep3d_prod_${Date.now()}`,
+    },
+    body: JSON.stringify({
+      name: 'ViewStep3D AI Studio',
+      description: 'Browser-based 3D CAD viewer, converter, and AI 3D studio credits.',
+      type: 'SERVICE',
+      category: 'SOFTWARE',
+      home_url: 'https://viewstep3d.com',
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`PayPal create product failed (${res.status}): ${errText.slice(0, 200)}`);
+  }
+
+  const data = (await res.json()) as { id?: string };
+  if (!data.id) throw new Error('PayPal product id missing');
+  return data.id;
+}
+
+export async function createPayPalBillingPlan(input: {
+  cfg: AppConfig;
+  productId: string;
+  name: string;
+  description: string;
+  intervalUnit: 'MONTH' | 'YEAR';
+  priceUsd: string;
+}): Promise<string> {
+  const base = getPayPalBaseUrl(input.cfg.paypalMode);
+  const token = await getPayPalAccessToken(input.cfg);
+
+  const res = await fetch(`${base}/v1/billing/plans`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'PayPal-Request-Id': `viewstep3d_plan_${input.intervalUnit}_${Date.now()}`,
+    },
+    body: JSON.stringify({
+      product_id: input.productId,
+      name: input.name,
+      description: input.description,
+      status: 'ACTIVE',
+      billing_cycles: [
+        {
+          frequency: {
+            interval_unit: input.intervalUnit,
+            interval_count: 1,
+          },
+          tenure_type: 'REGULAR',
+          sequence: 1,
+          total_cycles: 0,
+          pricing_scheme: {
+            fixed_price: {
+              value: input.priceUsd,
+              currency_code: 'USD',
+            },
+          },
+        },
+      ],
+      payment_preferences: {
+        auto_bill_outstanding: true,
+        setup_fee_failure_action: 'CONTINUE',
+        payment_failure_threshold: 3,
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`PayPal create plan failed (${res.status}): ${errText.slice(0, 200)}`);
+  }
+
+  const data = (await res.json()) as { id?: string };
+  if (!data.id) throw new Error('PayPal plan id missing');
+  return data.id;
+}
+
+export async function ensurePayPalSubscriptionPlans(cfg: AppConfig): Promise<{
+  productId: string;
+  proPlanId: string;
+  studioPlanId: string;
+  changed: boolean;
+}> {
+  let productId = cfg.paypalProductId;
+  let proPlanId = cfg.paypalProPlanId;
+  let studioPlanId = cfg.paypalStudioPlanId;
+  let changed = false;
+
+  if (!productId) {
+    productId = await createPayPalProduct(cfg);
+    changed = true;
+  }
+
+  if (!proPlanId) {
+    proPlanId = await createPayPalBillingPlan({
+      cfg,
+      productId,
+      name: 'ViewStep3D Pro Studio (Monthly)',
+      description: '300 AI Credits per month + priority GPU queue & batch CAD tools',
+      intervalUnit: 'MONTH',
+      priceUsd: '14.90',
+    });
+    changed = true;
+  }
+
+  if (!studioPlanId) {
+    studioPlanId = await createPayPalBillingPlan({
+      cfg,
+      productId,
+      name: 'ViewStep3D Studio Annual',
+      description: '1,000 AI Credits per month billed annually ($9.90/mo)',
+      intervalUnit: 'YEAR',
+      priceUsd: '118.80',
+    });
+    changed = true;
+  }
+
+  return { productId, proPlanId, studioPlanId, changed };
+}
+
+export async function createPayPalSubscription(input: {
+  cfg: AppConfig;
+  planId: string;
+  customId: string;
+  returnUrl: string;
+  cancelUrl: string;
+}): Promise<{ subscriptionId: string; approveUrl: string }> {
+  const base = getPayPalBaseUrl(input.cfg.paypalMode);
+  const token = await getPayPalAccessToken(input.cfg);
+
+  const res = await fetch(`${base}/v1/billing/subscriptions`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'PayPal-Request-Id': `viewstep3d_sub_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    },
+    body: JSON.stringify({
+      plan_id: input.planId,
+      custom_id: input.customId,
+      application_context: {
+        brand_name: 'ViewStep3D',
+        locale: 'en-US',
+        shipping_preference: 'NO_SHIPPING',
+        user_action: 'SUBSCRIBE_NOW',
+        return_url: input.returnUrl,
+        cancel_url: input.cancelUrl,
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`PayPal create subscription failed (${res.status}): ${errText.slice(0, 200)}`);
+  }
+
+  const data = (await res.json()) as {
+    id?: string;
+    links?: Array<{ rel: string; href: string }>;
+  };
+  const approveLink = data.links?.find((l) => l.rel === 'approve')?.href;
+  if (!data.id || !approveLink) {
+    throw new Error('PayPal subscription approve URL missing');
+  }
+  return { subscriptionId: data.id, approveUrl: approveLink };
+}
+
+export async function getPayPalSubscription(cfg: AppConfig, subscriptionId: string) {
+  const base = getPayPalBaseUrl(cfg.paypalMode);
+  const token = await getPayPalAccessToken(cfg);
+
+  const res = await fetch(`${base}/v1/billing/subscriptions/${subscriptionId}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`PayPal get subscription failed (${res.status}): ${errText.slice(0, 200)}`);
+  }
+
+  return (await res.json()) as {
+    id: string;
+    status: string;
+    plan_id?: string;
+    custom_id?: string;
+  };
+}
+
+export async function verifyPayPalWebhookSignature(input: {
+  cfg: AppConfig;
+  headers: Headers;
+  webhookEvent: unknown;
+}): Promise<boolean> {
+  if (!input.cfg.paypalWebhookId) return false;
+  const base = getPayPalBaseUrl(input.cfg.paypalMode);
+  const token = await getPayPalAccessToken(input.cfg);
+
+  const res = await fetch(`${base}/v1/notifications/verify-webhook-signature`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      auth_algo: input.headers.get('paypal-auth-algo') || '',
+      cert_url: input.headers.get('paypal-cert-url') || '',
+      transmission_id: input.headers.get('paypal-transmission-id') || '',
+      transmission_sig: input.headers.get('paypal-transmission-sig') || '',
+      transmission_time: input.headers.get('paypal-transmission-time') || '',
+      webhook_id: input.cfg.paypalWebhookId,
+      webhook_event: input.webhookEvent,
+    }),
+  });
+
+  if (!res.ok) return false;
+  const data = (await res.json()) as { verification_status?: string };
+  return data.verification_status === 'SUCCESS';
+}
