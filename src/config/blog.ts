@@ -161,6 +161,71 @@ export const BLOG_POSTS: BlogPost[] = [
       },
     ],
   },
+  {
+    slug: 'how-to-open-step-file-in-autocad',
+    title: 'How to Open a STEP File in AutoCAD (and Faster Browser Alternatives)',
+    description:
+      'Learn how to import .step and .stp files into AutoCAD using IMPORT, plus how to view and measure STEP assemblies instantly in your browser without AutoCAD.',
+    publishedAt: '2026-11-27',
+    readTime: '4 min read',
+    category: 'CAD Guides',
+    sections: [
+      {
+        heading: 'How to Import a STEP File in Desktop AutoCAD',
+        body: [
+          'In full desktop AutoCAD (not AutoCAD LT, which lacks 3D STEP import), type IMPORT in the command line, select STEP (*.ste, *.stp, *.step) as the file type, and wait for background translation to finish.',
+          'AutoCAD converts the STEP B-Rep solids into 3DSOLID objects inside your DWG drawing, which can take several minutes for multi-part assemblies.',
+        ],
+      },
+      {
+        heading: 'Faster Alternative: View STEP File Online Without AutoCAD',
+        body: [
+          'If you use AutoCAD LT, work on a Mac, or simply need to inspect dimensions and part trees before quoting, you can open STEP files directly in Chrome or Edge using ViewStep3D—no CAD license or cloud upload required.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'how-to-import-step-files-into-blender',
+    title: 'How to Import STEP (.stp) Files Into Blender Without Paid Addons (2026)',
+    description:
+      'Blender has no native STEP importer. Convert .step and .stp CAD models to .glb or .obj locally in your browser and import clean geometry into Blender.',
+    publishedAt: '2026-11-27',
+    readTime: '4 min read',
+    category: '3D Workflows',
+    sections: [
+      {
+        heading: 'Why Blender Cannot Open .STEP Files Directly',
+        body: [
+          'Blender is a polygon/subdivision mesh editor, whereas STEP (.step / .stp) files store parametric NURBS and B-Rep CAD solids. Without third-party addons, File -> Import in Blender does not list STEP.',
+        ],
+      },
+      {
+        heading: 'Convert STEP to GLB or OBJ in 10 Seconds',
+        body: [
+          'Drop your .step file into ViewStep3D’s STEP for Blender Converter, verify the mesh, and export as GLB (recommended to keep part hierarchy and colors) or OBJ. Then open Blender and choose File -> Import -> glTF 2.0 (.glb/.gltf).',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'how-to-convert-3mf-to-stl-for-any-slicer',
+    title: 'How to Convert 3MF to STL Online for Cura, PrusaSlicer & Bambu Studio',
+    description:
+      'Converting 3MF to STL is easy when older slicers or CAD tools require binary STL. Learn how to convert .3mf packages to .stl locally in your browser.',
+    publishedAt: '2026-11-27',
+    readTime: '3 min read',
+    category: '3D Printing',
+    sections: [
+      {
+        heading: 'When You Need to Convert 3MF to STL',
+        body: [
+          'While Bambu Studio and PrusaSlicer embrace .3mf project files, many CNC shops, online 3D print quote portals, and legacy CAD editors still require a plain binary .stl mesh.',
+          'With ViewStep3D’s 3MF to STL Converter, your .3mf archive is unpacked locally in your browser and exported to standard binary .stl with zero file uploads.',
+        ],
+      },
+    ],
+  },
 ];
 
 export function getBlogPost(slug: string): BlogPost | undefined {

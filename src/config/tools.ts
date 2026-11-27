@@ -192,13 +192,13 @@ export const TOOLS: ToolConfig[] = [
     mode: 'converter',
     acceptFormats: ['.step', '.stp'],
     defaultExport: 'stl',
-    title: 'STEP to STL Converter Online Free — Convert .STP to .STL Locally',
+    title: 'STEP to STL File Converter Online Free — Convert .STP to .STL Locally',
     description:
-      'Convert STEP (.step, .stp) CAD files to 3D-printable STL meshes directly in your browser. High-precision tessellation, no upload, completely free.',
-    h1: 'Free Online STEP to STL Converter',
+      'Free STEP to STL file converter in your browser. Convert .step and .stp CAD assemblies to 3D-printable STL meshes via WebAssembly with zero uploads.',
+    h1: 'Free Online STEP to STL File Converter',
     subtitle:
       'Turn precision ISO 10303 (.step / .stp) engineering solids into watertight binary .stl meshes ready for Bambu Studio, PrusaSlicer, and Cura.',
-    keywords: ['step to stl', 'stp to stl converter online', 'convert step to stl'],
+    keywords: ['step to stl', 'step to stl file converter', 'stp to stl converter online', 'convert step to stl', 'how to convert step to stl'],
     howToSteps: [
       'Drop your .step or .stp file onto the converter above.',
       'Preview the tessellated 3D mesh and verify dimensions in millimeters.',
@@ -441,13 +441,13 @@ export const TOOLS: ToolConfig[] = [
     mode: 'converter',
     acceptFormats: ['.3mf'],
     defaultExport: 'stl',
-    title: '3MF to STL Converter Online Free | ViewStep3D',
+    title: '3MF to STL Converter Online Free — Convert .3MF to .STL | ViewStep3D',
     description:
-      'Convert .3mf 3D printing files to standard binary .stl meshes in your browser. Fast, private, and free.',
+      'Converting 3MF to STL in seconds? Convert .3mf 3D printing packages to universal binary .stl meshes locally in your browser—fast, private, and free.',
     h1: 'Free Online 3MF to STL Converter',
     subtitle:
-      'Convert modern .3mf packages into universal .stl meshes compatible with any slicer or CAD tool.',
-    keywords: ['3mf to stl', 'convert 3mf to stl online'],
+      'Converting 3MF to STL for Cura, PrusaSlicer, or older CAD tools? Unpack .3mf archives into watertight binary .stl meshes directly in your browser.',
+    keywords: ['3mf to stl', 'converting 3mf to stl', 'how to convert 3mf to stl', 'convert 3mf to stl online'],
     howToSteps: [
       'Drop your .3mf archive.',
       'Verify dimensions in mm.',
@@ -903,6 +903,81 @@ export const TOOLS: ToolConfig[] = [
     ],
     faqs: COMMON_CAD_FAQS,
     relatedSlugs: ['step-viewer', 'mac-step-viewer', 'cad-viewer'],
+  },
+  {
+    slug: 'view-step-file-online',
+    mode: 'viewer',
+    acceptFormats: ['.step', '.stp', '.iges', '.igs', '.stl', '.obj', '.glb', '.3mf'],
+    defaultExport: 'stl',
+    title: 'View STEP File Online Free — Open .STEP & .STP in Browser | ViewStep3D',
+    description:
+      'View STEP file online with zero uploads or CAD software. Open .step and .stp assemblies in Chrome, Safari, or Edge, measure in mm, and export to STL/GLB.',
+    h1: 'View STEP File Online Free',
+    subtitle:
+      'Instantly view STEP (.step, .stp) 3D CAD models in your browser tab using Open CASCADE WebAssembly—100% private and NDA-safe.',
+    keywords: ['view step file online', 'open step file online', 'free step file viewer online', 'step file viewer'],
+    howToSteps: [
+      'Drop your .step or .stp file onto the viewer canvas.',
+      'Orbit, zoom, inspect the assembly tree, and check dimensions in millimeters.',
+      'Optionally export to binary STL, OBJ, or GLB directly from your browser.',
+    ],
+    technicalHighlights: [
+      'Zero server upload: all B-Rep tessellation happens locally in a Web Worker.',
+      'Supports AP203, AP214, and AP242 STEP assemblies up to 100 MB.',
+      'Instant cross-section slicing and millimeter bounding-box inspection.',
+    ],
+    faqs: COMMON_CAD_FAQS,
+    relatedSlugs: ['step-viewer', 'view-step-without-cad', 'measure-step-file', 'step-to-stl'],
+  },
+  {
+    slug: 'windows-step-viewer',
+    mode: 'viewer',
+    acceptFormats: ['.step', '.stp', '.stl', '.iges', '.igs', '.3mf'],
+    defaultExport: 'stl',
+    title: 'STEP & STL Viewer for Windows — Open CAD Files in Browser | ViewStep3D',
+    description:
+      'Free STEP and STL viewer for Windows 10 & Windows 11 with no software install. Open .step, .stp, and .stl 3D models in Edge or Chrome locally.',
+    h1: 'Free STEP & STL Viewer for Windows (No Install)',
+    subtitle:
+      'Open .step, .stp, and .stl CAD files on Windows 10/11 directly in Chrome or Edge without installing heavy desktop CAD suites.',
+    keywords: ['stl viewer for windows', 'step viewer for windows', 'step file viewer windows 11', 'open step file windows'],
+    howToSteps: [
+      'Open this page in Microsoft Edge, Chrome, or Firefox on Windows.',
+      'Drag your .step, .stp, or .stl file onto the 3D viewport.',
+      'Measure dimensions in mm, inspect meshes, or convert to STL/OBJ/GLB.',
+    ],
+    technicalHighlights: [
+      'Zero .exe installer or administrator privileges required—ideal for locked-down enterprise PCs.',
+      'Runs Open CASCADE WebAssembly locally on Windows CPU/GPU.',
+      'Supports STEP, STP, STL, IGES, OBJ, GLB, and 3MF.',
+    ],
+    faqs: COMMON_CAD_FAQS,
+    relatedSlugs: ['step-viewer', 'stl-viewer', 'mac-step-viewer', 'view-step-file-online'],
+  },
+  {
+    slug: 'blender-step-converter',
+    mode: 'converter',
+    acceptFormats: ['.step', '.stp', '.iges', '.igs'],
+    defaultExport: 'glb',
+    title: 'STEP File for Blender — Convert .STEP to .GLB / .OBJ Free | ViewStep3D',
+    description:
+      'Import STEP files into Blender easily. Convert .step and .stp CAD assemblies to clean .glb or .obj meshes in your browser without paid Blender addons.',
+    h1: 'Convert STEP Files for Blender (.GLB & .OBJ)',
+    subtitle:
+      'Blender cannot import .step or .stp files natively. Convert your CAD assembly to .glb or .obj locally in seconds and import straight into Blender.',
+    keywords: ['step file blender', 'step file blender import', 'convert step to glb', 'step to obj'],
+    howToSteps: [
+      'Drop your .step or .stp CAD file into the converter above.',
+      'Inspect the tessellated assembly and part hierarchy in the 3D viewport.',
+      'Export as .glb (preserves materials & hierarchy) or .obj and import into Blender via File -> Import.',
+    ],
+    technicalHighlights: [
+      'No paid Blender STEPper addon needed—works on Windows, macOS, and Linux.',
+      'Exports clean GLB/glTF 2.0 or Wavefront OBJ meshes ready for Cycles & Eevee.',
+      '100% browser-based WebAssembly conversion with zero cloud uploads.',
+    ],
+    faqs: COMMON_CAD_FAQS,
+    relatedSlugs: ['step-to-glb', 'step-to-obj', 'step-viewer', 'glb-viewer'],
   },
 ];
 
