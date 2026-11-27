@@ -1,0 +1,33 @@
+name: Feature / Format Request
+description: Suggest a new CAD format, converter, measurement tool, or 3D printing feature
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea for **ViewStep3D** ([viewstep3d.com](https://viewstep3d.com))? Share the workflow or CAD format you need!
+  - type: textarea
+    id: problem
+    attributes:
+      label: Use case / Problem to solve
+      description: What are you trying to inspect, measure, or convert?
+      placeholder: e.g. I want to batch-convert 20 .step parts to .stl with custom chordal tolerance...
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How should this work in the browser UI?
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - STEP / IGES Viewer
+        - Format Converter (STEP/OBJ/STL/GLB/3MF)
+        - Measurement & Cross-Section
+        - 3D Print Calculator & Repair
+        - Parametric CAD AI / Image-to-3D
+        - Performance / WebAssembly

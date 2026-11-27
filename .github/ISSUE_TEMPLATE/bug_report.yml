@@ -1,0 +1,47 @@
+name: Bug Report
+description: Report a CAD parsing, rendering, conversion, or UI issue in ViewStep3D
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve **ViewStep3D** ([viewstep3d.com](https://viewstep3d.com))!
+        Note: All CAD files in ViewStep3D are processed client-side in WebAssembly. Please do not attach confidential/NDA models unless you have permission to share them publicly.
+  - type: dropdown
+    id: format
+    attributes:
+      label: CAD / 3D File Format
+      description: Which file format triggered the issue?
+      options:
+        - STEP (.step / .stp)
+        - IGES (.iges / .igs)
+        - STL (.stl)
+        - OBJ (.obj)
+        - GLB / glTF (.glb / .gltf)
+        - 3MF (.3mf)
+        - SVG (.svg)
+        - Other / Web UI
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug or unexpected behavior.
+      placeholder: e.g. AP242 assembly failed to tessellate or showed missing faces...
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to https://viewstep3d.com/step-viewer
+        2. Load file ...
+        3. Observe error ...
+  - type: input
+    id: environment
+    attributes:
+      label: Browser & OS
+      placeholder: e.g. Chrome 131 on Windows 11 / Safari on macOS

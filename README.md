@@ -65,6 +65,17 @@ npx wrangler deploy
 
 ---
 
+## Roadmap & Feedback
+
+Have a STEP/CAD file that needs better support or want a new browser-based converter?
+
+- Browse or open [GitHub Issues](https://github.com/hanshan0228/viewstep3d/issues)
+- Review our [Contributing Guide](CONTRIBUTING.md)
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
+
 ## Contact
 
 - Website: [https://viewstep3d.com](https://viewstep3d.com)

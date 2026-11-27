@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Try ViewStep3D Online (Free STEP / CAD Viewer)
+    url: https://viewstep3d.com
+    about: Open STEP, STP, STL, OBJ, GLB, 3MF, and IGES files directly in your browser without installing CAD software.
+  - name: STEP to STL / GLB Online Converter
+    url: https://viewstep3d.com/step-to-stl
+    about: Convert .step and .stp assemblies to binary .stl or .glb locally via WebAssembly.
