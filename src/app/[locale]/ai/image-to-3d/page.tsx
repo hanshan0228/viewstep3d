@@ -1,0 +1,300 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { Sparkles, Upload, Download, Loader2 } from 'lucide-react';
+import { DownloadGateModal } from '@/components/billing/DownloadGateModal';
+
+export default function ImageTo3DPage() {
+  const previewMountRef = useRef<HTMLDivElement | null>(null);
+  const [previewImg, setPreviewImg] = useState<string | null>(null);
+  const [prompt, setPrompt] = useState('Watertight mechanical bracket for 3D printing');
+  const [credits, setCredits] = useState<number>(20);
+  const [plan, setPlan] = useState<string>('free');
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [previewModelUrl, setPreviewModelUrl] = useState<string | null>(null);
+  const [status, setStatus] = useState<'idle' | 'processing' | 'completed' | 'failed'>('idle');
+  const [gateOpen, setGateOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/ai/job-status')
+      .then((r) => r.json())
+      .then((d) => {
+        if (typeof d.credits === 'number') setCredits(d.credits);
+        if (d.plan) setPlan(d.plan);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!jobId || status !== 'processing') return;
+    const timer = setInterval(async () => {
+      const res = await fetch(`/api/ai/job-status?jobId=${jobId}`);
+      const data = await res.json();
+      if (data.job?.status === 'completed') {
+        setStatus('completed');
+        if (data.job?.previewUrl) setPreviewModelUrl(data.job.previewUrl);
+        if (typeof data.credits === 'number') setCredits(data.credits);
+        clearInterval(timer);
+      } else if (data.job?.status === 'failed') {
+        setStatus('failed');
+        setError('Generation failed, credits refunded.');
+        clearInterval(timer);
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [jobId, status]);
+
+  // Mount interactive 360-degree Three.js preview when completed
+  useEffect(() => {
+    if (status !== 'completed') return;
+    const container = previewMountRef.current;
+    if (!container) return;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#f1f5f9');
+    const camera = new THREE.PerspectiveCamera(
+      45,
+      container.clientWidth / Math.max(container.clientHeight, 1),
+      0.1,
+      100
+    );
+    camera.position.set(3.2, 2.4, 3.6);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 3.0;
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x333344, 1.2));
+    const dir = new THREE.DirectionalLight(0xffffff, 1.3);
+    dir.position.set(5, 8, 5);
+    scene.add(dir);
+
+    const fallbackMesh = new THREE.Mesh(
+      new THREE.TorusKnotGeometry(0.9, 0.28, 128, 24),
+      new THREE.MeshStandardMaterial({
+        color: 0x818cf8,
+        metalness: 0.4,
+        roughness: 0.3,
+      })
+    );
+
+    if (previewModelUrl && previewModelUrl.startsWith('http')) {
+      new GLTFLoader().load(
+        previewModelUrl,
+        (gltf) => {
+          scene.add(gltf.scene);
+        },
+        undefined,
+        () => {
+          scene.add(fallbackMesh);
+        }
+      );
+    } else {
+      scene.add(fallbackMesh);
+    }
+
+    let raf = 0;
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      controls.update();
+      renderer.render(scene, camera);
+    };
+    loop();
+
+    return () => {
+      cancelAnimationFrame(raf);
+      fallbackMesh.geometry.dispose();
+      (fallbackMesh.material as THREE.Material).dispose();
+      controls.dispose();
+      renderer.dispose();
+    };
+  }, [status, previewModelUrl]);
+
+  async function handleGenerate() {
+    setError(null);
+    setStatus('processing');
+    try {
+      const res = await fetch('/api/ai/create-job', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jobType: 'image_to_3d',
+          prompt,
+          inputUrl: previewImg || 'sample-image',
+        }),
+      });
+      if (res.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
+      const data = await res.json();
+      if (res.status === 402) {
+        setStatus('idle');
+        setGateOpen(true);
+        return;
+      }
+      if (!res.ok) throw new Error(data.error || 'Failed');
+      setJobId(data.jobId);
+      setCredits(data.remainingCredits);
+    } catch (err) {
+      setStatus('failed');
+      setError(err instanceof Error ? err.message : 'Error');
+    }
+  }
+
+  async function handleDownload() {
+    if (!jobId) return;
+    const res = await fetch(`/api/download?jobId=${jobId}`);
+    if (res.status === 401) {
+      window.location.href = '/login';
+      return;
+    }
+    if (res.status === 402) {
+      setGateOpen(true);
+      return;
+    }
+    if (res.ok) {
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `viewstep3d-${jobId}.stl`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-slate-900">Image to 3D AI Generator</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Turn any 2D photo, logo, or sketch into a printable STL or textured GLB model.
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs">
+          <span className="text-slate-600">Credits: </span>
+          <span className="font-bold text-indigo-600">{credits}</span>
+          <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 uppercase text-slate-700">
+            {plan}
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-8 grid gap-6 md:grid-cols-2">
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+            1. Reference Image (PNG / JPG)
+          </label>
+          <label className="flex h-48 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:border-indigo-500">
+            {previewImg ? (
+              <img
+                src={previewImg}
+                alt="Preview"
+                className="h-full w-full rounded-xl object-contain p-2"
+              />
+            ) : (
+              <>
+                <Upload className="h-7 w-7 text-indigo-600" />
+                <span className="mt-2 text-xs text-slate-600">
+                  Click to upload image (or generate with prompt only)
+                </span>
+              </>
+            )}
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) setPreviewImg(URL.createObjectURL(f));
+              }}
+            />
+          </label>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              2. Mesh Guidance Prompt
+            </label>
+            <textarea
+              rows={3}
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <button
+            disabled={status === 'processing'}
+            onClick={handleGenerate}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+          >
+            {status === 'processing' ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" /> Generating 3D Mesh...
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4" /> Generate 3D Model (10 Credits)
+              </>
+            )}
+          </button>
+
+          {error && <p className="text-xs text-red-600">{error}</p>}
+        </div>
+
+        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+              3D Interactive Preview (Free) &amp; Export
+            </p>
+            <div className="mt-4 flex h-64 flex-col items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-center">
+              {status === 'idle' && (
+                <p className="px-4 text-xs text-slate-500">
+                  Your AI-reconstructed 3D mesh preview will appear here.
+                </p>
+              )}
+              {status === 'processing' && (
+                <div className="space-y-2 text-indigo-700">
+                  <Loader2 className="mx-auto h-8 w-8 animate-spin" />
+                  <p className="text-xs">Running neural 3D reconstruction...</p>
+                </div>
+              )}
+              {status === 'completed' && (
+                <div ref={previewMountRef} className="h-full w-full" />
+              )}
+            </div>
+          </div>
+
+          <button
+            disabled={status !== 'completed'}
+            onClick={handleDownload}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-100 py-3 text-sm font-semibold text-slate-900 hover:bg-slate-200 disabled:opacity-40"
+          >
+            <Download className="h-4 w-4" />
+            Download High-Res STL
+          </button>
+        </div>
+      </div>
+
+      <DownloadGateModal
+        open={gateOpen}
+        onClose={() => setGateOpen(false)}
+        onUnlocked={() => {
+          setPlan('pro');
+          setCredits((c) => c + 300);
+        }}
+      />
+    </div>
+  );
+}

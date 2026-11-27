@@ -1,0 +1,168 @@
+export interface BlogPost {
+  slug: string;
+  title: string;
+  description: string;
+  publishedAt: string;
+  readTime: string;
+  category: string;
+  sections: { heading: string; body: string[] }[];
+}
+
+export const BLOG_POSTS: BlogPost[] = [
+  {
+    slug: 'how-to-open-step-files-on-mac-without-solidworks',
+    title: 'How to Open STEP (.stp) Files on Mac Without SolidWorks (2026 Guide)',
+    description:
+      'macOS Preview cannot read .step or .stp CAD files. Here are the fastest privacy-safe ways to view, measure, and convert STEP assemblies on Apple Silicon.',
+    publishedAt: '2026-11-10',
+    readTime: '4 min read',
+    category: 'CAD Guides',
+    sections: [
+      {
+        heading: 'Why macOS Preview Cannot Open STEP Files',
+        body: [
+          'STEP (ISO 10303) files store mathematical B-Rep (Boundary Representation) surfaces rather than simple pixel images or triangle meshes. Apple Quick Look supports USDZ and basic OBJ/STL previews, but has no built-in B-Rep CAD kernel.',
+          'Installing full desktop suites like FreeCAD or Fusion 360 just to check one supplier drawing takes gigabytes of disk space and account logins.',
+        ],
+      },
+      {
+        heading: 'The Fastest Method: Browser-Based WebAssembly Viewers',
+        body: [
+          'Modern browsers on M1–M4 Macs can execute the open-source Open CASCADE kernel compiled to WebAssembly. You simply drop your .step or .stp file into ViewStep3D and inspect the 3D assembly locally—nothing is uploaded to the cloud.',
+          'Once opened, you can measure bounding boxes in millimeters, hide outer housings in the Part Tree, or export a binary STL for 3D printing.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'step-vs-stl-differences-for-3d-printing-and-cnc',
+    title: 'STEP vs. STL: Which Format Should You Use for CNC and 3D Printing?',
+    description:
+      'Understand the exact engineering difference between parametric B-Rep STEP files and triangulated STL meshes—and when to convert between them.',
+    publishedAt: '2026-11-15',
+    readTime: '5 min read',
+    category: 'Engineering',
+    sections: [
+      {
+        heading: 'Precision Curves vs. Triangle Approximations',
+        body: [
+          'A STEP (.step / .stp) file defines cylinders, fillets, and NURBS surfaces using exact mathematical equations. No matter how far you zoom in, a hole remains perfectly round.',
+          'An STL file approximates those curves using flat triangles. It is universal for 3D printing slicers (Bambu Studio, PrusaSlicer, Cura), but loses exact CAD feature history and unit metadata.',
+        ],
+      },
+      {
+        heading: 'Best Practice Workflow',
+        body: [
+          'Always archive and send STEP files for CNC machining, injection molding, and supplier quotes. Only convert STEP to STL as the final step before 3D printing.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'step-ap203-vs-ap214-vs-ap242-explained',
+    title: 'STEP AP203 vs. AP214 vs. AP242: Why Your Assembly Lost Its Colors',
+    description:
+      'Exported a STEP file and saw everything turn gray or merge into one solid? Learn which ISO 10303 Application Protocol preserves colors and PMI.',
+    publishedAt: '2026-11-20',
+    readTime: '4 min read',
+    category: 'CAD Standards',
+    sections: [
+      {
+        heading: 'The Three Common STEP Protocols',
+        body: [
+          'AP203 (Configuration Controlled 3D Design) is the oldest widely used protocol. It transfers pure geometry reliably, but strips out face colors, layers, and GD&T.',
+          'AP214 (Core Data for Automotive Mechanical Design) adds full support for part/face colors, assembly structure, and layers—making it the default recommendation for visual review.',
+          'AP242 (Managed Model-Based 3D Engineering) unifies AP203 and AP214 while adding semantic PMI (Product Manufacturing Information) and tessellation support.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'how-to-convert-step-to-stl-for-3d-printing',
+    title: 'How to Convert STEP to STL Online Without Losing Scale (2026)',
+    description:
+      'Step-by-step guide on how to convert STEP (.step, .stp) CAD files to binary STL meshes locally in your browser for Bambu Studio and PrusaSlicer.',
+    publishedAt: '2026-11-22',
+    readTime: '4 min read',
+    category: '3D Printing',
+    sections: [
+      {
+        heading: 'How to Convert STEP to STL in 30 Seconds',
+        body: [
+          'Unlike desktop CAD suites that require licensing or cloud converters that upload your proprietary drawings, a WebAssembly STEP to STL file converter runs Open CASCADE directly inside your browser.',
+          'Drop your .step or .stp assembly into our STEP to STL Converter, verify the millimeter bounding box in the Inspector panel, and export a compact binary .stl file ready for slicing.',
+        ],
+      },
+      {
+        heading: 'Preventing the 1000x Unit Scale Issue',
+        body: [
+          'STL files do not store unit metadata (mm vs. inches). Always confirm your part width and height in millimeters before slicing so your 3D print does not import 1000x too small or too large.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'best-meshy-and-makerworld-image-to-3d-alternatives',
+    title: 'Best Image to 3D Model AI Alternatives for 3D Printing (2026)',
+    description:
+      'Compare browser-based 2D image to 3D model generators and parametric CAD AI tools for creating printable STL files without heavy subscriptions.',
+    publishedAt: '2026-11-24',
+    readTime: '5 min read',
+    category: 'AI 3D',
+    sections: [
+      {
+        heading: 'Organic AI vs. Parametric CAD AI for 3D Printing',
+        body: [
+          'Popular image to 3D model generators like Meshy, Tripo, and MakerWorld excel at organic figurines and game props, while parametric CAD AI generates exact millimeter-accurate brackets, housings, and flanges.',
+          'ViewStep3D combines both: a free local STL/STEP viewer to verify print dimensions alongside an AI 3D studio with pay-as-you-go starter packs starting at $4.9.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'how-to-measure-dimensions-in-step-files-online',
+    title: 'How to Measure Dimensions in a STEP File Online Without CAD (2026)',
+    description:
+      'Learn how to check millimeter bounding boxes, clearances, and internal cross-sections on .step and .stp assemblies directly in your browser.',
+    publishedAt: '2026-11-27',
+    readTime: '4 min read',
+    category: 'CAD Guides',
+    sections: [
+      {
+        heading: 'Checking Part Dimensions Without SolidWorks',
+        body: [
+          'When a supplier or engineer sends a .step or .stp file, you often only need to verify overall dimensions, mounting clearances, or wall thickness before quoting or 3D printing.',
+          'With ViewStep3D, Open CASCADE runs locally in WebAssembly inside your browser tab, displaying exact millimeter bounding-box dimensions and interactive section planes without uploading confidential CAD files.',
+        ],
+      },
+      {
+        heading: 'Verifying Scale Before 3D Printing',
+        body: [
+          'Unlike STL meshes, STEP files preserve exact B-Rep unit metadata. Measuring in a STEP viewer first ensures your exported STL has the right millimeter scale for Bambu Studio, PrusaSlicer, or Cura.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: '3mf-vs-stl-for-bambu-studio-and-prusaslicer',
+    title: '3MF vs. STL for 3D Printing: Which Format Should You Export? (2026)',
+    description:
+      'Compare 3MF and binary STL for Bambu Studio, PrusaSlicer, and Cura—including file size, unit metadata, multi-color support, and CAD conversion.',
+    publishedAt: '2026-11-27',
+    readTime: '5 min read',
+    category: '3D Printing',
+    sections: [
+      {
+        heading: 'Why 3MF Is Replacing STL in Modern Slicers',
+        body: [
+          'STL remains the universal triangle mesh format, but it lacks unit metadata, color zones, and compression. 3MF stores millimeter units, multi-material assignments, and compressed XML/mesh archives in a fraction of the file size.',
+          'Use our free online 3MF Viewer or 3MF to STL Converter to inspect dimensions, verify manifold geometry, and switch between formats directly in your browser.',
+        ],
+      },
+    ],
+  },
+];
+
+export function getBlogPost(slug: string): BlogPost | undefined {
+  return BLOG_POSTS.find((p) => p.slug === slug);
+}

@@ -1,0 +1,85 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getCurrentUser } from '@/lib/auth';
+import { db } from '@/lib/db';
+import { dispatchAiJob } from '@/lib/ai-provider';
+import { checkRateLimit } from '@/lib/security';
+import { SITE_URL } from '@/config/site';
+
+export async function POST(req: NextRequest) {
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Please sign in to run AI generation (20 free credits on signup).' },
+        { status: 401 }
+      );
+    }
+
+    const rate = checkRateLimit(`ai:${user.id}`, 10, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Rate limit exceeded. Please wait a minute before generating again.' },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json();
+    const jobType = body.jobType === 'ai_render' ? 'ai_render' : 'image_to_3d';
+    const prompt: string | undefined = body.prompt;
+    const inputR2Key: string | undefined = body.inputR2Key;
+    const costCredits = jobType === 'image_to_3d' ? 10 : 5;
+    const jobId = crypto.randomUUID();
+
+    let remainingCredits: number;
+    try {
+      remainingCredits = await db.deductCredits(user.id, costCredits, jobId);
+    } catch (err) {
+      const code = err instanceof Error ? err.message : '';
+      if (code === 'INSUFFICIENT_CREDITS') {
+        return NextResponse.json(
+          { error: 'Insufficient credits. Please upgrade or buy a credit pack.' },
+          { status: 402 }
+        );
+      }
+      throw err;
+    }
+
+    const dispatched = await dispatchAiJob({
+      jobId,
+      jobType,
+      inputUrl: body.inputUrl,
+      prompt,
+      webhookUrl: `${SITE_URL}/api/webhooks/ai-provider`,
+    });
+
+    const now = Date.now();
+    const initialStatus = dispatched.immediateStatus || 'processing';
+    await db.createJob({
+      id: jobId,
+      userId: user.id,
+      jobType,
+      provider: dispatched.provider,
+      providerJobId: dispatched.providerJobId,
+      status: initialStatus,
+      prompt,
+      costCredits,
+      inputR2Key,
+      previewUrl: dispatched.immediatePreviewUrl,
+      isUnlocked: user.plan === 'pro' || user.plan === 'studio',
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    return NextResponse.json({
+      jobId,
+      status: initialStatus,
+      remainingCredits,
+      provider: dispatched.provider,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Failed to create AI job' },
+      { status: 500 }
+    );
+  }
+}

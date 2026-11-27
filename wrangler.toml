@@ -1,0 +1,22 @@
+name = "stepcraft-ai"
+account_id = "38d81390a04a2a7b7302441f2f8915c5"
+main = ".open-next/worker.js"
+compatibility_date = "2025-03-01"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+
+routes = [
+  { pattern = "viewstep3d.com", custom_domain = true },
+  { pattern = "www.viewstep3d.com", custom_domain = true }
+]
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+[vars]
+NEXT_PUBLIC_SITE_URL = "https://viewstep3d.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "stepcraft-db"
+database_id = "804cc40b-34de-4841-998e-edd9264cb5b0"
