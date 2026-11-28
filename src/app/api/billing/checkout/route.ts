@@ -28,7 +28,10 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { plan } = (await req.json()) as { plan: PlanType };
+  const { plan, provider } = (await req.json()) as {
+    plan: PlanType;
+    provider?: 'waffo' | 'paypal';
+  };
   if (!plan || plan === 'free' || !(plan in PLAN_PRICES_CENTS)) {
     return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
   }
@@ -49,7 +52,7 @@ export async function POST(req: NextRequest) {
   const origin = req.nextUrl.origin;
 
   // 1. Priority: Waffo Pancake Checkout (MoR - 480+ payment methods)
-  if (cfg.waffoMerchantId && cfg.waffoPrivateKey) {
+  if (provider !== 'paypal' && cfg.waffoMerchantId && cfg.waffoPrivateKey) {
     let activeCfg = cfg;
     if (!isWaffoConfigured(cfg, plan)) {
       const synced = await ensureWaffoProducts(cfg);

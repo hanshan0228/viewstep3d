@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Check, Sparkles } from 'lucide-react';
 import { LOCALES, localePath, type Locale } from '@/config/site';
@@ -443,28 +443,65 @@ export default function PricingPage() {
   const copy = PRICING_COPY[locale];
 
   const [activated, setActivated] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [provider, setProvider] = useState<'waffo' | 'paypal'>('waffo');
+  const [providers, setProviders] = useState<{ hasWaffo: boolean; hasPayPal: boolean }>({
+    hasWaffo: false,
+    hasPayPal: false,
+  });
+
+  useEffect(() => {
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.get('canceled') === '1') {
+      setErrorMsg('Checkout was canceled. You were not charged.');
+    } else if (qs.get('error')) {
+      setErrorMsg(`Payment could not be completed (${qs.get('error')}). Please try again.`);
+    }
+
+    fetch('/api/config/public')
+      .then((r) => r.json())
+      .then((d: { hasWaffo?: boolean; hasPayPal?: boolean }) => {
+        const hasWaffo = Boolean(d?.hasWaffo);
+        const hasPayPal = Boolean(d?.hasPayPal);
+        setProviders({ hasWaffo, hasPayPal });
+        if (!hasWaffo && hasPayPal) setProvider('paypal');
+      })
+      .catch(() => {});
+  }, []);
 
   async function handleCheckout(planId: string) {
     if (planId === 'free') {
       window.location.href = localePath(locale, '/step-viewer');
       return;
     }
-    const res = await fetch('/api/billing/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan: planId }),
-    });
-    if (res.status === 401) {
-      window.location.href = localePath(locale, '/login');
-      return;
-    }
-    const data = await res.json();
-    if (data.checkoutUrl) {
-      window.location.href = data.checkoutUrl;
-      return;
-    }
-    if (res.ok) {
+    if (loadingPlan) return;
+    setLoadingPlan(planId);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/billing/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: planId, provider }),
+      });
+      if (res.status === 401) {
+        window.location.href = localePath(locale, '/login');
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || 'Checkout initialization failed.');
+        return;
+      }
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+        return;
+      }
       setActivated(`Activated ${planId.toUpperCase()}! Current credits: ${data.credits}`);
+    } catch {
+      setErrorMsg('Network error starting checkout. Please try again.');
+    } finally {
+      setLoadingPlan(null);
     }
   }
 
@@ -475,6 +512,39 @@ export default function PricingPage() {
           {copy.heading}
         </h1>
         <p className="mt-3 text-sm text-slate-600">{copy.subheading}</p>
+
+        {providers.hasWaffo && providers.hasPayPal && (
+          <div className="mt-5 inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setProvider('waffo')}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
+                provider === 'waffo'
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Cards / Apple Pay / Alipay / WeChat
+            </button>
+            <button
+              type="button"
+              onClick={() => setProvider('paypal')}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
+                provider === 'paypal'
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              PayPal
+            </button>
+          </div>
+        )}
+
+        {errorMsg && (
+          <div className="mt-4 rounded-xl border border-amber-400/50 bg-amber-50 px-4 py-2 text-xs text-amber-800">
+            {errorMsg}
+          </div>
+        )}
         {activated && (
           <div className="mt-4 rounded-xl border border-emerald-500/40 bg-emerald-50 px-4 py-2 text-xs text-emerald-700">
             {activated}
@@ -519,14 +589,15 @@ export default function PricingPage() {
 
             <button
               onClick={() => handleCheckout(p.id)}
-              className={`mt-6 flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition ${
+              disabled={loadingPlan !== null}
+              className={`mt-6 flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition disabled:opacity-60 ${
                 p.highlight
                   ? 'bg-indigo-600 text-white hover:bg-indigo-500'
                   : 'border border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200'
               }`}
             >
               {p.highlight && <Sparkles className="h-3.5 w-3.5" />}
-              {p.cta}
+              {loadingPlan === p.id ? 'Redirecting...' : p.cta}
             </button>
           </div>
         ))}

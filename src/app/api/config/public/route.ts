@@ -6,5 +6,7 @@ export async function GET() {
   return NextResponse.json({
     affiliateQuoteUrl:
       cfg.affiliateQuoteUrl || 'https://www.pcbway.com/rapid-prototyping/',
+    hasWaffo: Boolean(cfg.waffoMerchantId && cfg.waffoPrivateKey),
+    hasPayPal: Boolean(cfg.paypalClientId && cfg.paypalClientSecret),
   });
 }

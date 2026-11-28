@@ -38,6 +38,7 @@ export async function GET() {
       waffoStarterProductId: cfg.waffoStarterProductId,
       waffoProProductId: cfg.waffoProProductId,
       waffoStudioProductId: cfg.waffoStudioProductId,
+      waffoWebhookPublicKeyMasked: maskSecret(cfg.waffoWebhookPublicKey),
       hasWaffo: Boolean(cfg.waffoMerchantId && cfg.waffoPrivateKey),
       affiliateQuoteUrl: cfg.affiliateQuoteUrl,
       hasOpenAiKey: Boolean(cfg.openaiApiKey),

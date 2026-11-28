@@ -88,12 +88,17 @@ export default function DashboardPage() {
     }
   }
 
-  async function handleSubscriptionToggle(action: 'cancel' | 'resume') {
+  async function handleSubscriptionToggle(action: 'cancel' | 'resume' | 'portal') {
     const res = await fetch('/api/billing/subscription', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action }),
     });
+    const json = (await res.json()) as { portalUrl?: string; error?: string };
+    if (json.portalUrl) {
+      window.location.href = json.portalUrl;
+      return;
+    }
     if (res.ok) {
       setMsg(
         action === 'cancel'
@@ -101,6 +106,8 @@ export default function DashboardPage() {
           : 'Auto-renewal resumed.'
       );
       loadMe();
+    } else if (json.error) {
+      setMsg(json.error);
     }
   }
 
@@ -213,14 +220,22 @@ export default function DashboardPage() {
                   {subscription.cancelAtPeriodEnd ? 'Canceling at period end' : 'Active Auto-Renew'}
                 </span>
               </p>
-              <button
-                onClick={() =>
-                  handleSubscriptionToggle(subscription.cancelAtPeriodEnd ? 'resume' : 'cancel')
-                }
-                className="mt-2 rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-800 hover:bg-slate-100"
-              >
-                {subscription.cancelAtPeriodEnd ? 'Resume Auto-Renewal' : 'Cancel Auto-Renewal'}
-              </button>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  onClick={() => handleSubscriptionToggle('portal')}
+                  className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                >
+                  Manage / Cancel Billing
+                </button>
+                <button
+                  onClick={() =>
+                    handleSubscriptionToggle(subscription.cancelAtPeriodEnd ? 'resume' : 'cancel')
+                  }
+                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-800 hover:bg-slate-100"
+                >
+                  {subscription.cancelAtPeriodEnd ? 'Resume Auto-Renewal' : 'Mark Canceled'}
+                </button>
+              </div>
             </div>
           ) : (
             <p className="mt-2 text-xs text-slate-600">

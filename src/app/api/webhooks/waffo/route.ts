@@ -29,19 +29,35 @@ export async function POST(req: NextRequest) {
 
     if (
       event.eventType === WebhookEventType.OrderCompleted ||
-      event.eventType === WebhookEventType.SubscriptionActivated ||
-      event.eventType === WebhookEventType.SubscriptionRenewed
+      event.eventType === WebhookEventType.SubscriptionActivated
     ) {
       if (userId && plan !== 'free') {
+        const initEventId = orderId
+          ? `waffo_init_${orderId}`
+          : `waffo_${event.eventType}_${event.eventId}`;
         await db.processPaymentIdempotent({
-          eventId: `waffo_${event.eventType}_${event.eventId}`,
+          eventId: initEventId,
           userId,
           plan,
           amountCents: PLAN_PRICES_CENTS[plan] || 490,
           orderId,
         });
       }
-    } else if (event.eventType === WebhookEventType.SubscriptionCanceling && userId) {
+    } else if (event.eventType === WebhookEventType.SubscriptionRenewed) {
+      if (userId && plan !== 'free') {
+        await db.processPaymentIdempotent({
+          eventId: `waffo_renew_${event.eventId}`,
+          userId,
+          plan,
+          amountCents: PLAN_PRICES_CENTS[plan] || 490,
+          orderId,
+        });
+      }
+    } else if (
+      (event.eventType === WebhookEventType.SubscriptionCanceling ||
+        event.eventType === WebhookEventType.SubscriptionCanceled) &&
+      userId
+    ) {
       await db.toggleCancelSubscription(userId, true);
     } else if (event.eventType === WebhookEventType.SubscriptionUncanceled && userId) {
       await db.toggleCancelSubscription(userId, false);

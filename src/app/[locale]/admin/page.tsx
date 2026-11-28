@@ -25,6 +25,7 @@ interface AdminPayload {
     waffoStarterProductId?: string;
     waffoProProductId?: string;
     waffoStudioProductId?: string;
+    waffoWebhookPublicKeyMasked?: string;
     hasWaffo?: boolean;
     hasOpenAiKey: boolean;
     hasFalKey: boolean;
@@ -74,6 +75,7 @@ export default function AdminPage() {
   const [waffoStarterProductId, setWaffoStarterProductId] = useState('');
   const [waffoProProductId, setWaffoProProductId] = useState('');
   const [waffoStudioProductId, setWaffoStudioProductId] = useState('');
+  const [waffoWebhookPublicKey, setWaffoWebhookPublicKey] = useState('');
   const [affiliateQuoteUrl, setAffiliateQuoteUrl] = useState('');
 
   async function loadAdmin() {
@@ -134,6 +136,7 @@ export default function AdminPage() {
         waffoStarterProductId,
         waffoProProductId,
         waffoStudioProductId,
+        waffoWebhookPublicKey: waffoWebhookPublicKey || undefined,
         affiliateQuoteUrl: affiliateQuoteUrl || undefined,
       }),
     });
@@ -144,6 +147,7 @@ export default function AdminPage() {
       setTripoApiKey('');
       setPaypalClientSecret('');
       setWaffoPrivateKey('');
+      setWaffoWebhookPublicKey('');
       loadAdmin();
     }
   }
@@ -441,6 +445,21 @@ export default function AdminPage() {
               placeholder="PROD_xxx"
               value={waffoStudioProductId}
               onChange={(e) => setWaffoStudioProductId(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+            />
+          </div>
+          <div className="md:col-span-3">
+            <label className="block text-xs text-slate-600">
+              Waffo Webhook Public Key (PEM / Base64){' '}
+              {data.config.waffoWebhookPublicKeyMasked && (
+                <span className="text-emerald-600">({data.config.waffoWebhookPublicKeyMasked})</span>
+              )}
+            </label>
+            <input
+              type="password"
+              placeholder="Leave blank to use built-in Waffo key or keep existing"
+              value={waffoWebhookPublicKey}
+              onChange={(e) => setWaffoWebhookPublicKey(e.target.value)}
               className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
             />
           </div>
