@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Box, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 
 export default function LoginPage() {
   const [mode, setMode] = useState<'login' | 'register'>('register');
@@ -14,7 +14,7 @@ export default function LoginPage() {
   useEffect(() => {
     const err = new URLSearchParams(window.location.search).get('error');
     if (err === 'google_not_configured') {
-      setError('Google OAuth is not configured yet. Set GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET in .env.local.');
+      setError('Google sign-in is temporarily unavailable. Please sign in with your email and password below.');
     } else if (err) {
       setError(`Google sign-in failed (${err}).`);
     }
@@ -48,8 +48,14 @@ export default function LoginPage() {
   return (
     <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-16">
       <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-2xl">
-        <div className="flex items-center gap-2 text-indigo-600">
-          <Box className="h-5 w-5" />
+        <div className="flex items-center gap-2.5 text-indigo-600">
+          <img
+            src="/icon-192.png"
+            alt="ViewStep3D Logo"
+            width={28}
+            height={28}
+            className="h-7 w-7 rounded-md"
+          />
           <span className="text-sm font-bold text-slate-900">ViewStep3D</span>
         </div>
 

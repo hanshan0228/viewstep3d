@@ -19,15 +19,15 @@ const LOCALE_TEMPLATES: Record<
   }
 > = {
   de: {
-    viewerTitle: (fmt) => `${fmt} Online Kostenlos Öffnen & Messen | ViewStep3D`,
-    viewerH1: (fmt) => `Kostenloser Online ${fmt} Viewer`,
+    viewerTitle: (fmt) => `${fmt}-Datei Online Öffnen & Viewer Kostenlos | ViewStep3D`,
+    viewerH1: (fmt) => `Kostenloser Online ${fmt} Viewer (${fmt}-Datei öffnen)`,
     viewerDesc: (fmt) =>
-      `${fmt} Dateien direkt im Browser öffnen und messen. 100% lokal per WebAssembly, kein Upload, DSGVO-sicher.`,
-    convTitle: (from, to) => `${from} in ${to} Konverter Online Kostenlos | ViewStep3D`,
-    convH1: (from, to) => `${from} zu ${to} Konverter Online`,
+      `${fmt}-Dateien direkt im Browser kostenlos öffnen, drehen und in mm messen. 100% lokal per WebAssembly, kein Upload, DSGVO-sicher.`,
+    convTitle: (from, to) => `${from} in ${to} umwandeln — Online Konverter Kostenlos | ViewStep3D`,
+    convH1: (from, to) => `${from} in ${to} umwandeln (Online-Konverter)`,
     convDesc: (from, to) =>
-      `${from} lokal im Browser in ${to} umwandeln. Schnell, kostenlos und ohne Server-Upload.`,
-    repairTitle: (fmt) => `${fmt} Reparieren Online Kostenlos | ViewStep3D`,
+      `${from}-Datei lokal im Browser in ${to} umwandeln. Kostenlos, sofortiger Download und ohne Server-Upload.`,
+    repairTitle: (fmt) => `${fmt}-Datei Reparieren & Prüfen Online Kostenlos | ViewStep3D`,
     repairH1: (fmt) => `Kostenlose ${fmt} Mesh-Reparatur & Prüfung`,
     repairDesc: (fmt) =>
       `${fmt}-Dateien direkt im Browser prüfen, Fehler erkennen und sauber als binäres ${fmt} exportieren.`,
@@ -37,28 +37,28 @@ const LOCALE_TEMPLATES: Record<
       `${fmt}-Modelle im Browser prüfen, schneiden, in mm vermessen und ohne Upload exportieren.`,
   },
   ja: {
-    viewerTitle: (fmt) => `${fmt} ビューア 無料オンライン表示・計測 | ViewStep3D`,
-    viewerH1: (fmt) => `無料オンライン ${fmt} ファイルビューア`,
+    viewerTitle: (fmt) => `${fmt}ファイル ビューア 無料オンライン（ブラウザで開く・計測）| ViewStep3D`,
+    viewerH1: (fmt) => `無料オンライン ${fmt}ファイル ビューア`,
     viewerDesc: (fmt) =>
-      `${fmt} ファイルをブラウザ上で直接表示・計測。WebAssemblyによるローカル処理で機密データも安全。`,
+      `${fmt}ファイルをインストール不要でブラウザ上でそのまま開く・表示・mm計測。WebAssemblyによるローカル処理で機密データも安全。`,
     convTitle: (from, to) => `${from} ${to} 変換 無料オンライン | ViewStep3D`,
     convH1: (from, to) => `無料オンライン ${from} → ${to} 変換ツール`,
     convDesc: (from, to) =>
-      `${from} データをサーバー送信なしでブラウザ上で ${to} に変換。登録不要で無料。`,
-    repairTitle: (fmt) => `${fmt} 修復・チェック 無料オンライン | ViewStep3D`,
+      `${from}ファイルをサーバー送信なしでブラウザ上で即座に ${to} へ変換。登録不要で無料。`,
+    repairTitle: (fmt) => `${fmt}ファイル 修復・チェック 無料オンライン | ViewStep3D`,
     repairH1: (fmt) => `無料オンライン ${fmt} メッシュ修復ツール`,
     repairDesc: (fmt) =>
-      `${fmt} ファイルの非多様体や穴をブラウザ上で検査し、クリーンなバイナリ ${fmt} を出力。`,
+      `${fmt}ファイルの非多様体や穴をブラウザ上で検査し、クリーンなバイナリ ${fmt} を出力。`,
     editorTitle: (fmt) => `${fmt} エディタ 無料オンライン | ViewStep3D`,
     editorH1: (fmt) => `無料オンライン ${fmt} エディタ`,
     editorDesc: (fmt) =>
-      `${fmt} モデルをブラウザで断面表示・寸法計測し、サーバー送信なしで再出力できます。`,
+      `${fmt}モデルをブラウザで断面表示・寸法計測し、サーバー送信なしで再出力できます。`,
   },
   zh: {
-    viewerTitle: (fmt) => `免费在线 ${fmt} 看图工具 - 浏览器直接打开测量 | ViewStep3D`,
+    viewerTitle: (fmt) => `免费在线 ${fmt} 文件查看器 — 浏览器直接打开测量 | ViewStep3D`,
     viewerH1: (fmt) => `免费在线 ${fmt} 3D 文件查看器`,
     viewerDesc: (fmt) =>
-      `无需安装软件，在浏览器本地直接打开并测量 ${fmt} 图纸。不上传服务器，保护商业机密。`,
+      `无需安装 CAD 软件，在浏览器本地直接打开并测量 ${fmt} 图纸。不上传服务器，保护商业机密。`,
     convTitle: (from, to) => `免费在线 ${from} 转 ${to} 转换器 | ViewStep3D`,
     convH1: (from, to) => `在线 ${from} 转 ${to} 免费工具`,
     convDesc: (from, to) =>
@@ -73,15 +73,15 @@ const LOCALE_TEMPLATES: Record<
       `无需安装软件，在浏览器中查看 ${fmt} 网格、剖面分析、毫米级测量并重新导出。`,
   },
   es: {
-    viewerTitle: (fmt) => `Visor de Archivos ${fmt} Online Gratis | ViewStep3D`,
-    viewerH1: (fmt) => `Visor ${fmt} 3D Online Gratuito`,
+    viewerTitle: (fmt) => `Visor ${fmt} Online Gratis — Abrir Archivo ${fmt} | ViewStep3D`,
+    viewerH1: (fmt) => `Visor ${fmt} Online Gratuito (Abrir Archivo ${fmt})`,
     viewerDesc: (fmt) =>
-      `Abre y mide archivos ${fmt} en tu navegador. 100% local con WebAssembly, sin subir archivos.`,
+      `Abre y mide archivos ${fmt} en tu navegador sin instalar CAD. 100% local con WebAssembly, sin subir archivos.`,
     convTitle: (from, to) => `Convertir ${from} a ${to} Online Gratis | ViewStep3D`,
     convH1: (from, to) => `Convertidor ${from} a ${to} Online`,
     convDesc: (from, to) =>
-      `Convierte modelos ${from} a ${to} localmente en tu navegador sin registro ni subidas.`,
-    repairTitle: (fmt) => `Reparar Archivos ${fmt} Online Gratis | ViewStep3D`,
+      `Convierte archivos ${from} a ${to} localmente en tu navegador sin registro ni subidas.`,
+    repairTitle: (fmt) => `Reparar Archivo ${fmt} Online Gratis | ViewStep3D`,
     repairH1: (fmt) => `Reparador de Mallas ${fmt} Online`,
     repairDesc: (fmt) =>
       `Inspecciona y repara archivos ${fmt} en tu navegador para impresión 3D sin subir tus diseños.`,
@@ -91,14 +91,14 @@ const LOCALE_TEMPLATES: Record<
       `Inspecciona mallas ${fmt}, corta secciones, mide en mm y exporta sin subir archivos.`,
   },
   fr: {
-    viewerTitle: (fmt) => `Visionneuse ${fmt} en Ligne Gratuite | ViewStep3D`,
-    viewerH1: (fmt) => `Visionneuse 3D ${fmt} en Ligne`,
+    viewerTitle: (fmt) => `Visionneuse ${fmt} en Ligne — Ouvrir Fichier ${fmt} Gratuit | ViewStep3D`,
+    viewerH1: (fmt) => `Visionneuse ${fmt} en Ligne (Ouvrir Fichier ${fmt})`,
     viewerDesc: (fmt) =>
-      `Ouvrez et mesurez vos fichiers ${fmt} dans le navigateur. 100% local via WebAssembly, sans téléversement.`,
+      `Ouvrez et mesurez vos fichiers ${fmt} en ligne sans logiciel CAO. 100% local via WebAssembly, sans téléversement.`,
     convTitle: (from, to) => `Convertir ${from} en ${to} en Ligne Gratuit | ViewStep3D`,
     convH1: (from, to) => `Convertisseur ${from} vers ${to} en Ligne`,
     convDesc: (from, to) =>
-      `Convertissez vos fichiers ${from} en ${to} localement dans le navigateur sans inscription.`,
+      `Convertissez un fichier ${from} en ${to} localement dans le navigateur sans inscription.`,
     repairTitle: (fmt) => `Réparer un Fichier ${fmt} en Ligne Gratuit | ViewStep3D`,
     repairH1: (fmt) => `Réparation et Vérification ${fmt} en Ligne`,
     repairDesc: (fmt) =>
@@ -340,6 +340,32 @@ function extractFormatLabel(slug: string): { from: string; to?: string; kind?: '
   return { from: fmt };
 }
 
+const LOCALIZED_KEYWORDS: Record<
+  Exclude<Locale, 'en'>,
+  (from: string, to?: string) => string[]
+> = {
+  de: (from, to) =>
+    to
+      ? [`${from} in ${to} umwandeln`, `${from} zu ${to} konverter`, `${from} datei konvertieren`]
+      : [`${from} datei öffnen`, `${from} viewer online`, `${from} datei öffnen kostenlos`],
+  ja: (from, to) =>
+    to
+      ? [`${from} ${to} 変換`, `${from}ファイル 変換`, `${from} 変換 無料`]
+      : [`${from}ファイル ビューア 無料`, `${from}ファイル 開く`, `${from} ビューア オンライン`],
+  zh: (from, to) =>
+    to
+      ? [`${from}转${to}`, `在线${from}转${to}`, `${from}转换器免费`]
+      : [`${from}文件在线打开`, `${from}在线查看器`, `免费${from}看图工具`],
+  es: (from, to) =>
+    to
+      ? [`convertir ${from} a ${to}`, `convertidor ${from} a ${to} online`, `${from} a ${to} gratis`]
+      : [`visor ${from} online`, `abrir archivo ${from}`, `ver archivo ${from} gratis`],
+  fr: (from, to) =>
+    to
+      ? [`convertir ${from} en ${to}`, `convertisseur ${from} en ${to}`, `${from} vers ${to} en ligne`]
+      : [`visionneuse ${from} en ligne`, `ouvrir fichier ${from}`, `ouvrir fichier ${from} gratuit`],
+};
+
 export function localizeTool(tool: ToolConfig, locale: Locale): ToolConfig {
   if (locale === 'en') return tool;
   const tpl = LOCALE_TEMPLATES[locale];
@@ -350,6 +376,7 @@ export function localizeTool(tool: ToolConfig, locale: Locale): ToolConfig {
       : LOCALIZED_STEPS[locale].viewer(from);
   const highlights = LOCALIZED_HIGHLIGHTS[locale];
   const faqs = LOCALIZED_FAQS[locale];
+  const keywords = LOCALIZED_KEYWORDS[locale](from, to);
 
   if (kind === 'repair') {
     return {
@@ -358,6 +385,7 @@ export function localizeTool(tool: ToolConfig, locale: Locale): ToolConfig {
       h1: tpl.repairH1(from),
       description: tpl.repairDesc(from),
       subtitle: tpl.repairDesc(from),
+      keywords,
       howToSteps: steps,
       technicalHighlights: highlights,
       faqs,
@@ -371,6 +399,7 @@ export function localizeTool(tool: ToolConfig, locale: Locale): ToolConfig {
       h1: tpl.editorH1(from),
       description: tpl.editorDesc(from),
       subtitle: tpl.editorDesc(from),
+      keywords,
       howToSteps: steps,
       technicalHighlights: highlights,
       faqs,
@@ -384,6 +413,7 @@ export function localizeTool(tool: ToolConfig, locale: Locale): ToolConfig {
       h1: tpl.convH1(from, to),
       description: tpl.convDesc(from, to),
       subtitle: tpl.convDesc(from, to),
+      keywords,
       howToSteps: steps,
       technicalHighlights: highlights,
       faqs,
@@ -396,6 +426,7 @@ export function localizeTool(tool: ToolConfig, locale: Locale): ToolConfig {
     h1: tpl.viewerH1(from),
     description: tpl.viewerDesc(from),
     subtitle: tpl.viewerDesc(from),
+    keywords,
     howToSteps: steps,
     technicalHighlights: highlights,
     faqs,
