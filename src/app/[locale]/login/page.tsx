@@ -10,6 +10,7 @@ export default function LoginPage() {
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [hasGoogleAuth, setHasGoogleAuth] = useState(false);
 
   useEffect(() => {
     const err = new URLSearchParams(window.location.search).get('error');
@@ -18,6 +19,12 @@ export default function LoginPage() {
     } else if (err) {
       setError(`Google sign-in failed (${err}).`);
     }
+    fetch('/api/config/public')
+      .then((r) => r.json())
+      .then((d: { hasGoogleAuth?: boolean }) => {
+        if (d?.hasGoogleAuth) setHasGoogleAuth(true);
+      })
+      .catch(() => {});
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -69,10 +76,12 @@ export default function LoginPage() {
             : 'Sign in to manage your credits, Pro plan, and 3D jobs.'}
         </p>
 
-        <a
-          href="/api/auth/google"
-          className="mt-5 flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white py-2.5 text-sm font-semibold text-zinc-900 transition hover:bg-zinc-100"
-        >
+        {hasGoogleAuth && (
+          <>
+            <a
+              href="/api/auth/google"
+              className="mt-5 flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white py-2.5 text-sm font-semibold text-zinc-900 transition hover:bg-zinc-100"
+            >
           <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
             <path
               fill="#4285F4"
@@ -91,16 +100,18 @@ export default function LoginPage() {
               d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
             />
           </svg>
-          Continue with Google
-        </a>
+              Continue with Google
+            </a>
 
-        <div className="my-4 flex items-center gap-3 text-xs text-slate-500">
-          <div className="h-px flex-1 bg-slate-100" />
-          <span>OR</span>
-          <div className="h-px flex-1 bg-slate-100" />
-        </div>
+            <div className="my-4 flex items-center gap-3 text-xs text-slate-500">
+              <div className="h-px flex-1 bg-slate-100" />
+              <span>OR</span>
+              <div className="h-px flex-1 bg-slate-100" />
+            </div>
+          </>
+        )}
 
-        <div className="grid grid-cols-2 rounded-xl bg-slate-50 p-1 text-xs font-medium">
+        <div className={`grid grid-cols-2 rounded-xl bg-slate-50 p-1 text-xs font-medium ${!hasGoogleAuth ? 'mt-5' : ''}`}>
           <button
             type="button"
             onClick={() => setMode('register')}

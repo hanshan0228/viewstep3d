@@ -122,21 +122,39 @@ export async function POST(req: NextRequest) {
       ].join(' ');
 
       const baseUrl = normalizeOpenAiBaseUrl(cfg.openaiBaseUrl);
-      const aiRes = await fetch(`${baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${cfg.openaiApiKey}`,
-        },
-        body: JSON.stringify({
-          model: cfg.openaiModel,
-          response_format: { type: 'json_object' },
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: `Generate a millimeter-accurate CAD part for: ${prompt}` },
-          ],
-        }),
-      });
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 55_000);
+      let aiRes: Response;
+      try {
+        aiRes = await fetch(`${baseUrl}/chat/completions`, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${cfg.openaiApiKey}`,
+          },
+          body: JSON.stringify({
+            model: cfg.openaiModel,
+            response_format: { type: 'json_object' },
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: `Generate a millimeter-accurate CAD part for: ${prompt}` },
+            ],
+          }),
+        });
+      } catch (fetchErr) {
+        clearTimeout(timer);
+        const isAbort = fetchErr instanceof Error && fetchErr.name === 'AbortError';
+        return NextResponse.json(
+          {
+            error: isAbort
+              ? `CAD AI model (${cfg.openaiModel}) timed out after 55s. Try switching to gpt-4.1 or gpt-5-mini in /admin.`
+              : 'Failed to reach OpenAI API.',
+          },
+          { status: isAbort ? 504 : 502 }
+        );
+      }
+      clearTimeout(timer);
 
       if (!aiRes.ok) {
         const errText = await aiRes.text();

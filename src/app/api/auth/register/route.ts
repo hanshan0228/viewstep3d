@@ -7,6 +7,24 @@ import {
 } from '@/lib/auth';
 import { checkRateLimit, getClientIp, verifyTurnstile } from '@/lib/security';
 
+const DISPOSABLE_EMAIL_DOMAINS = new Set([
+  'mailinator.com',
+  'yopmail.com',
+  'guerrillamail.com',
+  'sharklasers.com',
+  'tempmail.com',
+  'temp-mail.org',
+  '10minutemail.com',
+  'throwawaymail.com',
+  'getnada.com',
+  'trashmail.com',
+  'dispostable.com',
+  'maildrop.cc',
+  'fakeinbox.com',
+  'mintemail.com',
+  'burnermail.io',
+]);
+
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
@@ -31,6 +49,16 @@ export async function POST(req: NextRequest) {
 
     if (!cleanEmail || !cleanEmail.includes('@')) {
       return NextResponse.json({ error: 'Valid email is required' }, { status: 400 });
+    }
+    const emailDomain = cleanEmail.split('@')[1] || '';
+    if (DISPOSABLE_EMAIL_DOMAINS.has(emailDomain)) {
+      return NextResponse.json(
+        {
+          error:
+            'Disposable or temporary email addresses are not supported. Please use a permanent email address.',
+        },
+        { status: 400 }
+      );
     }
     if (cleanPass.length < 6) {
       return NextResponse.json(

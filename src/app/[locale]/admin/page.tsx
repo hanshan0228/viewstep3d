@@ -278,7 +278,7 @@ export default function AdminPage() {
 
           <div>
             <label className="block text-xs text-slate-600">
-              CAD / Text Model ID (e.g. gpt-5, gpt-6.1-sol)
+              CAD / Text Model ID (e.g. gpt-4.1, gpt-5-mini, gpt-5)
             </label>
             <input
               type="text"

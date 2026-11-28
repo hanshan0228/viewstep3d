@@ -8,5 +8,8 @@ export async function GET() {
       cfg.affiliateQuoteUrl || 'https://www.pcbway.com/rapid-prototyping/',
     hasWaffo: Boolean(cfg.waffoMerchantId && cfg.waffoPrivateKey),
     hasPayPal: Boolean(cfg.paypalClientId && cfg.paypalClientSecret),
+    hasGoogleAuth: Boolean(
+      process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+    ),
   });
 }
