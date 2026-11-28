@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import {
+  BillingPeriod,
   ScanAction,
   ScanSemanticMode,
+  TaxCategory,
   WaffoPancake,
   type ScanPromptParams,
 } from '@waffo/pancake-ts';
@@ -176,4 +178,143 @@ export async function screenPromptOrReject(
     },
     { status: safety.reasonCode === 'service_degraded' ? 503 : 400 }
   );
+}
+
+interface WaffoStoresQuery {
+  stores: Array<{ id: string; name: string; slug: string }>;
+}
+
+interface WaffoProductsQuery {
+  onetimeProducts: Array<{
+    id: string;
+    name: string;
+    status: string;
+    hasProdVersion?: boolean;
+  }>;
+  subscriptionProducts: Array<{
+    id: string;
+    name: string;
+    billingPeriod: string;
+    status: string;
+    hasProdVersion?: boolean;
+  }>;
+}
+
+/**
+ * Auto-sync existing Waffo store products (or create & publish missing ones)
+ * using the configured Merchant ID and RSA Private Key.
+ */
+export async function ensureWaffoProducts(cfg: AppConfig): Promise<{
+  storeId: string;
+  starterProductId: string;
+  proProductId: string;
+  studioProductId: string;
+  changed: boolean;
+}> {
+  const client = createWaffoClient(cfg);
+  const storesRes = await client.graphql.query<WaffoStoresQuery>({
+    query: `query { stores { id name slug } }`,
+  });
+  const stores = storesRes.data?.stores || [];
+  const store =
+    stores.find((s) => /viewstep/i.test(s.name) || /viewstep/i.test(s.slug)) || stores[0];
+  if (!store) {
+    throw new Error('No Waffo store found under this Merchant ID.');
+  }
+
+  const prodsRes = await client.graphql.query<WaffoProductsQuery>({
+    query: `query ($storeId: String!) {
+      onetimeProducts(storeId: $storeId) { id name status hasProdVersion }
+      subscriptionProducts(storeId: $storeId) { id name billingPeriod status hasProdVersion }
+    }`,
+    variables: { storeId: store.id },
+  });
+
+  const onetimes = prodsRes.data?.onetimeProducts || [];
+  const subs = prodsRes.data?.subscriptionProducts || [];
+
+  let starterProductId = cfg.waffoStarterProductId;
+  let proProductId = cfg.waffoProProductId;
+  let studioProductId = cfg.waffoStudioProductId;
+  let changed = false;
+
+  // 1. Starter Pack ($4.90 one-time)
+  if (!starterProductId) {
+    const existing = onetimes.find((p) => /starter/i.test(p.name));
+    if (existing) {
+      starterProductId = existing.id;
+      if (cfg.waffoEnv === 'prod' && !existing.hasProdVersion) {
+        await client.onetimeProducts.publish({ id: existing.id });
+      }
+    } else {
+      const created = await client.onetimeProducts.create({
+        storeId: store.id,
+        name: 'Starter Pack',
+        description: '50 AI Credits (never expire) for Image-to-3D and 4K Studio Renders.',
+        prices: { USD: { amount: '4.90', taxCategory: TaxCategory.SaaS } },
+        successUrl: 'https://viewstep3d.com/dashboard?payment=success&provider=waffo',
+      });
+      starterProductId = created.product.id;
+      if (cfg.waffoEnv === 'prod') {
+        await client.onetimeProducts.publish({ id: starterProductId });
+      }
+    }
+    changed = true;
+  }
+
+  // 2. Pro Studio ($14.90 / month)
+  if (!proProductId) {
+    const existing = subs.find(
+      (p) => /pro/i.test(p.name) || p.billingPeriod?.toLowerCase() === 'monthly'
+    );
+    if (existing) {
+      proProductId = existing.id;
+      if (cfg.waffoEnv === 'prod' && !existing.hasProdVersion) {
+        await client.subscriptionProducts.publish({ id: existing.id });
+      }
+    } else {
+      const created = await client.subscriptionProducts.create({
+        storeId: store.id,
+        name: 'Pro Studio',
+        billingPeriod: BillingPeriod.Monthly,
+        description: '300 AI Credits / month + priority GPU queue & batch CAD tools.',
+        prices: { USD: { amount: '14.90', taxCategory: TaxCategory.SaaS } },
+        successUrl: 'https://viewstep3d.com/dashboard?payment=success&provider=waffo',
+      });
+      proProductId = created.product.id;
+      if (cfg.waffoEnv === 'prod') {
+        await client.subscriptionProducts.publish({ id: proProductId });
+      }
+    }
+    changed = true;
+  }
+
+  // 3. Studio Annual ($118.80 / year)
+  if (!studioProductId) {
+    const existing = subs.find(
+      (p) => /studio|annual/i.test(p.name) || p.billingPeriod?.toLowerCase() === 'yearly'
+    );
+    if (existing) {
+      studioProductId = existing.id;
+      if (cfg.waffoEnv === 'prod' && !existing.hasProdVersion) {
+        await client.subscriptionProducts.publish({ id: existing.id });
+      }
+    } else {
+      const created = await client.subscriptionProducts.create({
+        storeId: store.id,
+        name: 'Studio Annual',
+        billingPeriod: BillingPeriod.Yearly,
+        description: '1,000 AI Credits / month billed annually ($9.90/mo).',
+        prices: { USD: { amount: '118.80', taxCategory: TaxCategory.SaaS } },
+        successUrl: 'https://viewstep3d.com/dashboard?payment=success&provider=waffo',
+      });
+      studioProductId = created.product.id;
+      if (cfg.waffoEnv === 'prod') {
+        await client.subscriptionProducts.publish({ id: studioProductId });
+      }
+    }
+    changed = true;
+  }
+
+  return { storeId: store.id, starterProductId, proProductId, studioProductId, changed };
 }

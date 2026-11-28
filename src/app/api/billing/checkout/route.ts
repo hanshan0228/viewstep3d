@@ -6,7 +6,12 @@ import {
   createPayPalSubscription,
   ensurePayPalSubscriptionPlans,
 } from '@/lib/paypal';
-import { createWaffoClient, getWaffoProductId, isWaffoConfigured } from '@/lib/waffo';
+import {
+  createWaffoClient,
+  ensureWaffoProducts,
+  getWaffoProductId,
+  isWaffoConfigured,
+} from '@/lib/waffo';
 
 const PLAN_PRICES_CENTS: Record<Exclude<PlanType, 'free'>, number> = {
   starter: 490,
@@ -44,28 +49,42 @@ export async function POST(req: NextRequest) {
   const origin = req.nextUrl.origin;
 
   // 1. Priority: Waffo Pancake Checkout (MoR - 480+ payment methods)
-  if (isWaffoConfigured(cfg, plan)) {
-    const waffo = createWaffoClient(cfg);
-    const productId = getWaffoProductId(cfg, plan);
-    const session = await waffo.checkout.createSession(
-      {
-        productId,
-        currency: 'USD',
-        buyerEmail: user.email,
-        darkMode: false,
-        successUrl: `${origin}/dashboard?payment=success&provider=waffo`,
-        orderMerchantExternalId: orderId,
-        metadata: { userId: user.id, orderId, plan },
-      },
-      { idempotencyKey: `chk_${orderId}` }
-    );
+  if (cfg.waffoMerchantId && cfg.waffoPrivateKey) {
+    let activeCfg = cfg;
+    if (!isWaffoConfigured(cfg, plan)) {
+      const synced = await ensureWaffoProducts(cfg);
+      if (synced.changed) {
+        activeCfg = await db.updateConfig({
+          waffoStarterProductId: synced.starterProductId,
+          waffoProProductId: synced.proProductId,
+          waffoStudioProductId: synced.studioProductId,
+        });
+      }
+    }
 
-    return NextResponse.json({
-      mode: 'waffo',
-      checkoutUrl: session.checkoutUrl,
-      sessionId: session.sessionId,
-      orderId,
-    });
+    if (isWaffoConfigured(activeCfg, plan)) {
+      const waffo = createWaffoClient(activeCfg);
+      const productId = getWaffoProductId(activeCfg, plan);
+      const session = await waffo.checkout.createSession(
+        {
+          productId,
+          currency: 'USD',
+          buyerEmail: user.email,
+          darkMode: false,
+          successUrl: `${origin}/dashboard?payment=success&provider=waffo`,
+          orderMerchantExternalId: orderId,
+          metadata: { userId: user.id, orderId, plan },
+        },
+        { idempotencyKey: `chk_${orderId}` }
+      );
+
+      return NextResponse.json({
+        mode: 'waffo',
+        checkoutUrl: session.checkoutUrl,
+        sessionId: session.sessionId,
+        orderId,
+      });
+    }
   }
 
   // 2. Fallback: PayPal Checkout (Subscriptions for Pro/Studio, One-time Order for Starter)

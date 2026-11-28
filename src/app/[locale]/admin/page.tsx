@@ -67,6 +67,7 @@ export default function AdminPage() {
   const [paypalStudioPlanId, setPaypalStudioPlanId] = useState('');
   const [paypalWebhookId, setPaypalWebhookId] = useState('');
   const [provisioningPayPal, setProvisioningPayPal] = useState(false);
+  const [provisioningWaffo, setProvisioningWaffo] = useState(false);
   const [waffoMerchantId, setWaffoMerchantId] = useState('');
   const [waffoPrivateKey, setWaffoPrivateKey] = useState('');
   const [waffoEnv, setWaffoEnv] = useState<'test' | 'prod'>('test');
@@ -328,17 +329,54 @@ export default function AdminPage() {
           </div>
         </div>
 
-        <h3 className="pt-2 text-sm font-semibold text-slate-900">
-          Waffo.ai (Pancake MoR) Payment Configuration{' '}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">
+              Waffo.ai (Pancake MoR) Payment Configuration{' '}
+              {data.config.hasWaffo && (
+                <span className="ml-2 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-700">
+                  ACTIVE ({(data.config.waffoEnv || 'test').toUpperCase()})
+                </span>
+              )}
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              Webhook URL: <code className="text-indigo-600">/api/webhooks/waffo</code> (Select Raw payload format in Waffo Dashboard)
+            </p>
+          </div>
           {data.config.hasWaffo && (
-            <span className="ml-2 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-700">
-              ACTIVE ({(data.config.waffoEnv || 'test').toUpperCase()})
-            </span>
+            <button
+              type="button"
+              disabled={provisioningWaffo}
+              onClick={async () => {
+                setProvisioningWaffo(true);
+                setMsg(null);
+                try {
+                  const res = await fetch('/api/admin/waffo/provision', { method: 'POST' });
+                  const json = (await res.json()) as {
+                    ok?: boolean;
+                    error?: string;
+                    starterProductId?: string;
+                    proProductId?: string;
+                    studioProductId?: string;
+                  };
+                  if (res.ok && json.ok) {
+                    setMsg(
+                      `Waffo Products synced: Starter (${json.starterProductId}), Pro (${json.proProductId}), Studio (${json.studioProductId})`
+                    );
+                    loadAdmin();
+                  } else {
+                    setMsg(json.error || 'Failed to sync Waffo products');
+                  }
+                } finally {
+                  setProvisioningWaffo(false);
+                }
+              }}
+              className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+            >
+              {provisioningWaffo ? 'Syncing Products...' : 'Auto-Sync Waffo Products'}
+            </button>
           )}
-        </h3>
-        <p className="text-[11px] text-slate-500">
-          Webhook URL: <code className="text-indigo-600">/api/webhooks/waffo</code> (Select Raw payload format in Waffo Dashboard)
-        </p>
+        </div>
         <div className="grid gap-4 md:grid-cols-3">
           <div>
             <label className="block text-xs text-slate-600">Waffo Environment</label>
