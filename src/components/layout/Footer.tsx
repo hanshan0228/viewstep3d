@@ -156,10 +156,23 @@ export function Footer({ locale, dict }: FooterProps) {
             </li>
             <li>
               <Link
+                href={localePath(locale, '/legal/acceptable-use-policy')}
+                className="hover:text-slate-950"
+              >
+                Acceptable Use Policy
+              </Link>
+            </li>
+            <li>
+              <Link
                 href={localePath(locale, '/legal/refund-policy')}
                 className="hover:text-slate-950"
               >
                 Refund Policy
+              </Link>
+            </li>
+            <li>
+              <Link href={localePath(locale, '/contact#report')} className="hover:text-slate-950">
+                Report Abuse
               </Link>
             </li>
           </ul>

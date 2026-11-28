@@ -1,8 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import { Sparkles, Loader2, Download, CheckCircle2 } from 'lucide-react';
 import { DownloadGateModal } from '@/components/billing/DownloadGateModal';
+import { LOCALES, localePath, type Locale } from '@/config/site';
 
 const PRESETS = [
   'Brushed anodized aluminum, softbox studio lighting, dark slate',
@@ -11,10 +14,16 @@ const PRESETS = [
 ];
 
 export default function AiRenderPage() {
+  const params = useParams<{ locale?: string }>();
+  const rawLocale = params?.locale || 'en';
+  const locale: Locale = (LOCALES as readonly string[]).includes(rawLocale)
+    ? (rawLocale as Locale)
+    : 'en';
   const [snapshot, setSnapshot] = useState<string | null>(null);
   const [prompt, setPrompt] = useState(PRESETS[0]);
   const [jobId, setJobId] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'processing' | 'completed'>('idle');
+  const [error, setError] = useState<string | null>(null);
   const [gateOpen, setGateOpen] = useState(false);
 
   useEffect(() => {
@@ -36,26 +45,39 @@ export default function AiRenderPage() {
   }, [jobId, status]);
 
   async function handleRender() {
+    setError(null);
     setStatus('processing');
-    const res = await fetch('/api/ai/create-job', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        jobType: 'ai_render',
-        prompt,
-      }),
-    });
-    if (res.status === 401) {
-      window.location.href = '/login';
-      return;
-    }
-    if (res.status === 402) {
+    try {
+      const res = await fetch('/api/ai/create-job', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jobType: 'ai_render',
+          prompt,
+          locale,
+        }),
+      });
+      if (res.status === 401) {
+        window.location.href = localePath(locale, '/login');
+        return;
+      }
+      if (res.status === 402) {
+        setStatus('idle');
+        setGateOpen(true);
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        setStatus('idle');
+        const refSuffix = data.requestId ? ` (Ref: ${data.requestId})` : '';
+        setError(`${data.error || 'Failed to start AI render'}${refSuffix}`);
+        return;
+      }
+      setJobId(data.jobId);
+    } catch (err) {
       setStatus('idle');
-      setGateOpen(true);
-      return;
+      setError(err instanceof Error ? err.message : 'Failed to start AI render');
     }
-    const data = await res.json();
-    setJobId(data.jobId);
   }
 
   async function handleDownload() {
@@ -126,7 +148,7 @@ export default function AiRenderPage() {
           <button
             disabled={status === 'processing'}
             onClick={handleRender}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-500"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
           >
             {status === 'processing' ? (
               <>
@@ -138,6 +160,23 @@ export default function AiRenderPage() {
               </>
             )}
           </button>
+
+          {error && <p className="text-xs text-red-600">{error}</p>}
+
+          <p className="text-[11px] leading-relaxed text-slate-500">
+            All prompts are pre-screened for content safety under our{' '}
+            <Link
+              href={localePath(locale, '/legal/acceptable-use-policy')}
+              className="text-indigo-600 underline"
+            >
+              Acceptable Use Policy
+            </Link>
+            .{' '}
+            <Link href={localePath(locale, '/contact#report')} className="underline">
+              Report abuse
+            </Link>
+            .
+          </p>
         </div>
 
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6">

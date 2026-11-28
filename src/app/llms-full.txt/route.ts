@@ -28,6 +28,12 @@ export async function GET() {
     ...TOOLS[0].faqs.flatMap((f) => [`**Q: ${f.q}**`, `A: ${f.a}`, '']),
     '## Engineering Articles',
     ...BLOG_POSTS.map((p) => `- ${p.title} (${SITE_URL}/blog/${p.slug}): ${p.description}`),
+    '',
+    '## Legal & Content Safety',
+    `- Terms of Service: ${SITE_URL}/legal/terms-of-service`,
+    `- Acceptable Use Policy (AUP): ${SITE_URL}/legal/acceptable-use-policy`,
+    `- Privacy Policy: ${SITE_URL}/legal/privacy-policy`,
+    `- Refund Policy: ${SITE_URL}/legal/refund-policy`,
   ];
 
   return new NextResponse(lines.join('\n'), {

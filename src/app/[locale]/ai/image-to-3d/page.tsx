@@ -1,16 +1,25 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Sparkles, Upload, Download, Loader2 } from 'lucide-react';
 import { DownloadGateModal } from '@/components/billing/DownloadGateModal';
+import { LOCALES, localePath, type Locale } from '@/config/site';
 
 export default function ImageTo3DPage() {
+  const params = useParams<{ locale?: string }>();
+  const rawLocale = params?.locale || 'en';
+  const locale: Locale = (LOCALES as readonly string[]).includes(rawLocale)
+    ? (rawLocale as Locale)
+    : 'en';
   const previewMountRef = useRef<HTMLDivElement | null>(null);
   const [previewImg, setPreviewImg] = useState<string | null>(null);
   const [prompt, setPrompt] = useState('Watertight mechanical bracket for 3D printing');
+  const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [credits, setCredits] = useState<number>(20);
   const [plan, setPlan] = useState<string>('free');
   const [jobId, setJobId] = useState<string | null>(null);
@@ -120,6 +129,10 @@ export default function ImageTo3DPage() {
   }, [status, previewModelUrl]);
 
   async function handleGenerate() {
+    if (!rightsConfirmed) {
+      setError('Please confirm image ownership/authorization and Acceptable Use Policy compliance.');
+      return;
+    }
     setError(null);
     setStatus('processing');
     try {
@@ -130,10 +143,12 @@ export default function ImageTo3DPage() {
           jobType: 'image_to_3d',
           prompt,
           inputUrl: previewImg || 'sample-image',
+          rightsConfirmed,
+          locale,
         }),
       });
       if (res.status === 401) {
-        window.location.href = '/login';
+        window.location.href = localePath(locale, '/login');
         return;
       }
       const data = await res.json();
@@ -142,7 +157,10 @@ export default function ImageTo3DPage() {
         setGateOpen(true);
         return;
       }
-      if (!res.ok) throw new Error(data.error || 'Failed');
+      if (!res.ok) {
+        const refSuffix = data.requestId ? ` (Ref: ${data.requestId})` : '';
+        throw new Error(`${data.error || 'Failed'}${refSuffix}`);
+      }
       setJobId(data.jobId);
       setCredits(data.remainingCredits);
     } catch (err) {
@@ -233,6 +251,33 @@ export default function ImageTo3DPage() {
               className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
             />
           </div>
+
+          <label className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600">
+            <input
+              type="checkbox"
+              checked={rightsConfirmed}
+              onChange={(e) => setRightsConfirmed(e.target.checked)}
+              className="mt-0.5 accent-indigo-600"
+            />
+            <span>
+              I confirm that any uploaded photo/image is my own or I hold explicit consent from the
+              copyright owner and depicted person(s), and I comply with the{' '}
+              <Link
+                href={localePath(locale, '/legal/acceptable-use-policy')}
+                className="font-medium text-indigo-600 underline"
+              >
+                Acceptable Use Policy
+              </Link>{' '}
+              (no unauthorized third-party portraits, NSFW, deepfakes, or NCII).{' '}
+              <Link
+                href={localePath(locale, '/contact#report')}
+                className="underline hover:text-slate-800"
+              >
+                Report abuse
+              </Link>
+              .
+            </span>
+          </label>
 
           <button
             disabled={status === 'processing'}

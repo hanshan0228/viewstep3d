@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { dispatchAiJob } from '@/lib/ai-provider';
+import { DEFAULT_AI_RENDER_PROMPT, dispatchAiJob } from '@/lib/ai-provider';
 import { checkRateLimit } from '@/lib/security';
+import { screenPromptOrReject } from '@/lib/waffo';
 import { SITE_URL } from '@/config/site';
 
 export async function POST(req: NextRequest) {
@@ -27,6 +28,23 @@ export async function POST(req: NextRequest) {
     const jobType = body.jobType === 'ai_render' ? 'ai_render' : 'image_to_3d';
     const prompt: string | undefined = body.prompt;
     const inputR2Key: string | undefined = body.inputR2Key;
+    const localeHint: string | undefined = typeof body.locale === 'string' ? body.locale : undefined;
+
+    if (body.rightsConfirmed === false) {
+      return NextResponse.json(
+        {
+          error:
+            'You must confirm ownership or explicit authorization for uploaded media before generating.',
+        },
+        { status: 400 }
+      );
+    }
+
+    const cfg = await db.getConfig();
+    const promptToScan = prompt?.trim() || (jobType === 'ai_render' ? DEFAULT_AI_RENDER_PROMPT : '');
+    const blockedRes = await screenPromptOrReject(cfg, promptToScan, localeHint);
+    if (blockedRes) return blockedRes;
+
     const costCredits = jobType === 'image_to_3d' ? 10 : 5;
     const jobId = crypto.randomUUID();
 

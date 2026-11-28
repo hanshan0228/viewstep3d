@@ -27,6 +27,12 @@ export async function GET() {
     '',
     '## Engineering Guides',
     ...BLOG_POSTS.map((p) => `- [${p.title}](${SITE_URL}/blog/${p.slug}): ${p.description}`),
+    '',
+    '## Legal & Safety Policies',
+    `- [Terms of Service](${SITE_URL}/legal/terms-of-service): Service terms, uploaded material ownership, and likeness authorization.`,
+    `- [Acceptable Use Policy](${SITE_URL}/legal/acceptable-use-policy): Prohibited AI content categories, pre-generation prompt screening, enforcement, and abuse reporting.`,
+    `- [Privacy Policy](${SITE_URL}/legal/privacy-policy): Client-side WebAssembly CAD privacy and AI asset handling.`,
+    `- [Refund Policy](${SITE_URL}/legal/refund-policy): Subscription cancellation and credit pack refunds.`,
   ];
 
   return new NextResponse(lines.join('\n'), {

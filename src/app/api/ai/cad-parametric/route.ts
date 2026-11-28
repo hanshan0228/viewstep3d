@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { checkRateLimit } from '@/lib/security';
+import { screenPromptOrReject } from '@/lib/waffo';
 
 export interface ParametricSpec {
   title: string;
@@ -90,10 +91,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 });
     }
 
-    const { prompt } = (await req.json()) as { prompt?: string };
+    const { prompt, locale } = (await req.json()) as { prompt?: string; locale?: string };
     if (!prompt?.trim()) {
       return NextResponse.json({ error: 'Prompt is required' }, { status: 400 });
     }
+
+    const cfg = await db.getConfig();
+    const blockedRes = await screenPromptOrReject(cfg, prompt, locale);
+    if (blockedRes) return blockedRes;
 
     const costCredits = 5;
     let remainingCredits: number;
@@ -106,7 +111,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const cfg = await db.getConfig();
     let spec: ParametricSpec;
     let provider = 'mock';
 

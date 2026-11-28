@@ -150,6 +150,40 @@ export default async function ToolPage({
         <p className="mt-3 text-base text-slate-600">{tool.subtitle}</p>
       </div>
 
+      {(tool.slug === 'png-to-stl' || tool.slug === 'image-to-stl') && (
+        <div className="mx-auto mt-6 max-w-3xl rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 text-xs leading-relaxed text-slate-700">
+          <p className="font-semibold text-slate-900">
+            Source Material &amp; Likeness Authorization Notice
+          </p>
+          <p className="mt-1">
+            To convert a 2D PNG/JPG photo or sketch with AI, launch our{' '}
+            <Link
+              href={localePath(locale, '/ai/image-to-3d')}
+              className="font-medium text-indigo-600 underline"
+            >
+              Image to 3D AI Generator
+            </Link>
+            . You may only upload images you own or have explicit consent from the copyright holder
+            and depicted person(s) to use. Uploading unauthorized third-party portraits, NSFW,
+            deepfakes, or NCII is strictly prohibited under our{' '}
+            <Link
+              href={localePath(locale, '/legal/acceptable-use-policy')}
+              className="font-medium text-indigo-600 underline"
+            >
+              Acceptable Use Policy
+            </Link>{' '}
+            and{' '}
+            <Link
+              href={localePath(locale, '/legal/terms-of-service')}
+              className="font-medium text-indigo-600 underline"
+            >
+              Terms of Service
+            </Link>
+            .
+          </p>
+        </div>
+      )}
+
       <section className="mt-8">
         <ModelViewer
           locale={locale}

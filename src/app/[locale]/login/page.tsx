@@ -171,6 +171,22 @@ export default function LoginPage() {
               ? 'Create Free Account (+20 Credits)'
               : 'Sign In'}
           </button>
+
+          <p className="text-center text-[11px] leading-relaxed text-slate-500">
+            By continuing, you agree to our{' '}
+            <a href="/legal/terms-of-service" className="underline hover:text-slate-700">
+              Terms of Service
+            </a>
+            ,{' '}
+            <a href="/legal/privacy-policy" className="underline hover:text-slate-700">
+              Privacy Policy
+            </a>
+            , and{' '}
+            <a href="/legal/acceptable-use-policy" className="underline hover:text-slate-700">
+              Acceptable Use Policy
+            </a>
+            .
+          </p>
         </form>
       </div>
     </div>

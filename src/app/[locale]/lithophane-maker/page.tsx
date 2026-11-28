@@ -2,18 +2,27 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
 import { Upload, Download, Image as ImageIcon, Sparkles } from 'lucide-react';
 import { PostDownloadModal } from '@/components/billing/PostDownloadModal';
+import { LOCALES, localePath, type Locale } from '@/config/site';
 
 export default function LithophaneMakerPage() {
+  const params = useParams<{ locale?: string }>();
+  const rawLocale = params?.locale || 'en';
+  const locale: Locale = (LOCALES as readonly string[]).includes(rawLocale)
+    ? (rawLocale as Locale)
+    : 'en';
   const mountRef = useRef<HTMLDivElement | null>(null);
   const meshRef = useRef<THREE.Mesh | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
 
   const [imgSrc, setImgSrc] = useState<string | null>(null);
+  const [rightsConfirmed, setRightsConfirmed] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [widthMm, setWidthMm] = useState(100);
   const [minThick, setMinThick] = useState(0.8);
   const [maxThick, setMaxThick] = useState(3.2);
@@ -187,10 +196,51 @@ export default function LithophaneMakerPage() {
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) setImgSrc(URL.createObjectURL(f));
+                if (!f) return;
+                if (!rightsConfirmed) {
+                  setUploadError(
+                    'Please confirm ownership or explicit consent for the uploaded photo before processing.'
+                  );
+                  e.target.value = '';
+                  return;
+                }
+                setUploadError(null);
+                setImgSrc(URL.createObjectURL(f));
               }}
             />
           </label>
+
+          <label className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600">
+            <input
+              type="checkbox"
+              checked={rightsConfirmed}
+              onChange={(e) => {
+                setRightsConfirmed(e.target.checked);
+                if (e.target.checked) setUploadError(null);
+              }}
+              className="mt-0.5 accent-indigo-600"
+            />
+            <span>
+              I confirm any photo I upload is my own or I have explicit authorization from the rights
+              holder and depicted person(s) per our{' '}
+              <Link
+                href={localePath(locale, '/legal/acceptable-use-policy')}
+                className="font-medium text-indigo-600 underline"
+              >
+                Acceptable Use Policy
+              </Link>{' '}
+              &amp;{' '}
+              <Link
+                href={localePath(locale, '/legal/terms-of-service')}
+                className="font-medium text-indigo-600 underline"
+              >
+                Terms
+              </Link>
+              .
+            </span>
+          </label>
+
+          {uploadError && <p className="text-xs text-red-600">{uploadError}</p>}
 
           <button
             type="button"

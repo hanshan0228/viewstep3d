@@ -20,6 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/contact',
     '/legal/privacy-policy',
     '/legal/terms-of-service',
+    '/legal/acceptable-use-policy',
     '/legal/refund-policy',
     ...TOOLS.map((t) => `/${t.slug}`),
     ...BLOG_POSTS.map((p) => `/blog/${p.slug}`),

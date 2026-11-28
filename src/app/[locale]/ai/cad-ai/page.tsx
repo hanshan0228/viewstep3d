@@ -1,11 +1,14 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
 import { Sparkles, Download, Loader2, Sliders } from 'lucide-react';
 import { DownloadGateModal } from '@/components/billing/DownloadGateModal';
+import { LOCALES, localePath, type Locale } from '@/config/site';
 
 interface ParamDef {
   label: string;
@@ -48,6 +51,11 @@ function evalExpr(expr: string, vars: Record<string, number>): number {
 }
 
 export default function CadAiPage() {
+  const params = useParams<{ locale?: string }>();
+  const rawLocale = params?.locale || 'en';
+  const locale: Locale = (LOCALES as readonly string[]).includes(rawLocale)
+    ? (rawLocale as Locale)
+    : 'en';
   const mountRef = useRef<HTMLDivElement | null>(null);
   const groupRef = useRef<THREE.Group | null>(null);
 
@@ -159,10 +167,10 @@ export default function CadAiPage() {
       const res = await fetch('/api/ai/cad-parametric', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt }),
+        body: JSON.stringify({ prompt, locale }),
       });
       if (res.status === 401) {
-        window.location.href = '/login';
+        window.location.href = localePath(locale, '/login');
         return;
       }
       if (res.status === 402) {
@@ -170,7 +178,10 @@ export default function CadAiPage() {
         return;
       }
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Generation failed');
+      if (!res.ok) {
+        const refSuffix = data.requestId ? ` (Ref: ${data.requestId})` : '';
+        throw new Error(`${data.error || 'Generation failed'}${refSuffix}`);
+      }
 
       setJobId(data.jobId);
       setProvider(data.provider);
@@ -255,6 +266,21 @@ export default function CadAiPage() {
           </form>
 
           {error && <p className="text-xs text-red-600">{error}</p>}
+
+          <p className="text-[11px] leading-relaxed text-slate-500">
+            Prompts are pre-screened under our{' '}
+            <Link
+              href={localePath(locale, '/legal/acceptable-use-policy')}
+              className="text-indigo-600 underline"
+            >
+              Acceptable Use Policy
+            </Link>
+            .{' '}
+            <Link href={localePath(locale, '/contact#report')} className="underline">
+              Report abuse
+            </Link>
+            .
+          </p>
 
           {spec && (
             <div className="space-y-4 border-t border-slate-200 pt-4">

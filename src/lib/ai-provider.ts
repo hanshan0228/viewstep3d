@@ -1,5 +1,8 @@
 import { db } from './db';
 
+export const DEFAULT_AI_RENDER_PROMPT =
+  'Industrial CAD product studio photography, anodized aluminum, softbox lighting, 4k';
+
 export interface AiDispatchInput {
   jobId: string;
   jobType: 'image_to_3d' | 'ai_render';
@@ -74,9 +77,7 @@ export async function dispatchAiJob(input: AiDispatchInput): Promise<AiDispatchR
       },
       body: JSON.stringify({
         model: cfg.openaiImageModel,
-        prompt:
-          input.prompt ||
-          'Industrial CAD product studio photography, anodized aluminum, softbox lighting, 4k',
+        prompt: input.prompt || DEFAULT_AI_RENDER_PROMPT,
         size: '1024x1024',
       }),
     });
