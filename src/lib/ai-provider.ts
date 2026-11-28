@@ -3,6 +3,19 @@ import { db } from './db';
 export const DEFAULT_AI_RENDER_PROMPT =
   'Industrial CAD product studio photography, anodized aluminum, softbox lighting, 4k';
 
+export function normalizeOpenAiBaseUrl(rawUrl: string): string {
+  const trimmed = (rawUrl || 'https://api.openai.com/v1').trim().replace(/\/+$/, '');
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.pathname === '' || parsed.pathname === '/') {
+      return `${trimmed}/v1`;
+    }
+  } catch {
+    // keep raw trimmed string if URL parsing fails
+  }
+  return trimmed;
+}
+
 export interface AiDispatchInput {
   jobId: string;
   jobType: 'image_to_3d' | 'ai_render';
@@ -69,7 +82,8 @@ export async function dispatchAiJob(input: AiDispatchInput): Promise<AiDispatchR
 
   // 3. AI Studio Render via OpenAI / Compatible API configured in /admin
   if (input.jobType === 'ai_render' && cfg.openaiApiKey) {
-    const res = await fetch(`${cfg.openaiBaseUrl}/images/generations`, {
+    const baseUrl = normalizeOpenAiBaseUrl(cfg.openaiBaseUrl);
+    const res = await fetch(`${baseUrl}/images/generations`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -81,18 +95,27 @@ export async function dispatchAiJob(input: AiDispatchInput): Promise<AiDispatchR
         size: '1024x1024',
       }),
     });
-    if (res.ok) {
-      const data = (await res.json()) as { data?: Array<{ url?: string }> };
-      const url = data?.data?.[0]?.url;
-      if (url) {
-        return {
-          provider: 'openai',
-          providerJobId: `openai_${input.jobId}`,
-          immediateStatus: 'completed',
-          immediatePreviewUrl: url,
-        };
-      }
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(
+        `OpenAI Image API error (${res.status}) for model "${cfg.openaiImageModel}": ${errText.slice(0, 180)}`
+      );
     }
+    const data = (await res.json()) as {
+      data?: Array<{ url?: string; b64_json?: string }>;
+    };
+    const first = data?.data?.[0];
+    const previewUrl =
+      first?.url || (first?.b64_json ? `data:image/png;base64,${first.b64_json}` : undefined);
+    if (previewUrl) {
+      return {
+        provider: 'openai',
+        providerJobId: `openai_${input.jobId}`,
+        immediateStatus: 'completed',
+        immediatePreviewUrl: previewUrl,
+      };
+    }
+    throw new Error('OpenAI Image API returned no image URL or base64 data.');
   }
 
   // 4. Fallback: Replicate API

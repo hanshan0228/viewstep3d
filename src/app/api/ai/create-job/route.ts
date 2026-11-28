@@ -46,22 +46,14 @@ export async function POST(req: NextRequest) {
     if (blockedRes) return blockedRes;
 
     const costCredits = jobType === 'image_to_3d' ? 10 : 5;
-    const jobId = crypto.randomUUID();
-
-    let remainingCredits: number;
-    try {
-      remainingCredits = await db.deductCredits(user.id, costCredits, jobId);
-    } catch (err) {
-      const code = err instanceof Error ? err.message : '';
-      if (code === 'INSUFFICIENT_CREDITS') {
-        return NextResponse.json(
-          { error: 'Insufficient credits. Please upgrade or buy a credit pack.' },
-          { status: 402 }
-        );
-      }
-      throw err;
+    if (user.monthlyCredits + user.topupCredits < costCredits) {
+      return NextResponse.json(
+        { error: 'Insufficient credits. Please upgrade or buy a credit pack.' },
+        { status: 402 }
+      );
     }
 
+    const jobId = crypto.randomUUID();
     const dispatched = await dispatchAiJob({
       jobId,
       jobType,
@@ -69,6 +61,8 @@ export async function POST(req: NextRequest) {
       prompt,
       webhookUrl: `${SITE_URL}/api/webhooks/ai-provider`,
     });
+
+    const remainingCredits = await db.deductCredits(user.id, costCredits, jobId);
 
     const now = Date.now();
     const initialStatus = dispatched.immediateStatus || 'processing';

@@ -3,6 +3,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { checkRateLimit } from '@/lib/security';
 import { screenPromptOrReject } from '@/lib/waffo';
+import { normalizeOpenAiBaseUrl } from '@/lib/ai-provider';
 
 export interface ParametricSpec {
   title: string;
@@ -101,10 +102,7 @@ export async function POST(req: NextRequest) {
     if (blockedRes) return blockedRes;
 
     const costCredits = 5;
-    let remainingCredits: number;
-    try {
-      remainingCredits = await db.deductCredits(user.id, costCredits, `cad_${Date.now()}`);
-    } catch {
+    if (user.monthlyCredits + user.topupCredits < costCredits) {
       return NextResponse.json(
         { error: 'Insufficient credits. Please upgrade or buy a credit pack.' },
         { status: 402 }
@@ -123,7 +121,8 @@ export async function POST(req: NextRequest) {
         'Expressions in sizeExpr/posExpr must only use parameter keys, numbers, +, -, *, /, spaces, and parentheses.',
       ].join(' ');
 
-      const aiRes = await fetch(`${cfg.openaiBaseUrl}/chat/completions`, {
+      const baseUrl = normalizeOpenAiBaseUrl(cfg.openaiBaseUrl);
+      const aiRes = await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -142,7 +141,9 @@ export async function POST(req: NextRequest) {
       if (!aiRes.ok) {
         const errText = await aiRes.text();
         return NextResponse.json(
-          { error: `OpenAI API Error (${aiRes.status}): ${errText.slice(0, 200)}` },
+          {
+            error: `OpenAI API Error (${aiRes.status}) [${baseUrl}/chat/completions | model=${cfg.openaiModel}]: ${errText.slice(0, 200)}`,
+          },
           { status: 502 }
         );
       }
@@ -154,6 +155,8 @@ export async function POST(req: NextRequest) {
     } else {
       spec = buildMockSpec(prompt);
     }
+
+    const remainingCredits = await db.deductCredits(user.id, costCredits, `cad_${Date.now()}`);
 
     const jobId = crypto.randomUUID();
     const now = Date.now();
