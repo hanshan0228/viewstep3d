@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Box, Sparkles, Globe, Coins } from 'lucide-react';
+import { Sparkles, Globe, Coins } from 'lucide-react';
 import { LOCALES, LOCALE_NAMES, localePath, type Locale } from '@/config/site';
 import type { Dictionary } from '@/config/i18n';
 
@@ -41,9 +41,13 @@ export function Navbar({ locale, dict }: NavbarProps) {
             href={localePath(locale, '/')}
             className="flex items-center gap-2 font-semibold tracking-tight text-slate-900"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
-              <Box className="h-4 w-4" />
-            </span>
+            <img
+              src="/icon-192.png"
+              alt="ViewStep3D Logo"
+              width={32}
+              height={32}
+              className="h-8 w-8 rounded-lg shadow-sm"
+            />
             <span>ViewStep3D</span>
           </Link>
 

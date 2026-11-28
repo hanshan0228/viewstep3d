@@ -5,6 +5,14 @@ export const metadata: Metadata = {
   title: 'ViewStep3D — Online STEP/STP 3D Viewer & AI 3D Studio',
   description:
     'Free browser-based STEP, STP, STL, OBJ, and GLB 3D CAD viewer & converter running locally via Open CASCADE WebAssembly.',
+  icons: {
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+    ],
+    apple: '/apple-touch-icon.png',
+  },
   verification: {
     other: {
       'msvalidate.01': 'AF4B4C558DAEBD8988667884454ECDB6',
