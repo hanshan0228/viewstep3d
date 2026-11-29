@@ -543,6 +543,81 @@ export function ModelViewer({
     a.click();
   }
 
+  function handleExportSpecSheet() {
+    if (!rendererRef.current || !metrics) return;
+    const glCanvas = rendererRef.current.domElement;
+    const sheet = document.createElement('canvas');
+    sheet.width = 1200;
+    sheet.height = 760;
+    const ctx = sheet.getContext('2d');
+    if (!ctx) return;
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 1200, 760);
+
+    // Header bar
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, 1200, 72);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 24px system-ui, sans-serif';
+    ctx.fillText('CAD Engineering Spec Sheet', 32, 44);
+    ctx.fillStyle = '#a5b4fc';
+    ctx.font = '15px system-ui, sans-serif';
+    ctx.fillText('Generated locally by ViewStep3D.com (Open CASCADE WASM)', 720, 43);
+
+    // 3D Preview frame
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(32, 96, 740, 620);
+    const scale = Math.min(740 / glCanvas.width, 620 / glCanvas.height);
+    const dw = glCanvas.width * scale;
+    const dh = glCanvas.height * scale;
+    ctx.drawImage(glCanvas, 32 + (740 - dw) / 2, 96 + (620 - dh) / 2, dw, dh);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(32, 96, 740, 620);
+
+    // Spec table on right
+    const sx = 804;
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 20px system-ui, sans-serif';
+    ctx.fillText((fileName || 'model').slice(0, 28), sx, 132);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '14px system-ui, sans-serif';
+    ctx.fillText(`Date: ${new Date().toISOString().slice(0, 10)}`, sx, 160);
+
+    const factor = unit === 'mm' ? 1 : unit === 'cm' ? 0.1 : 1 / 25.4;
+    const rows: Array<[string, string]> = [
+      ['Width (X)', `${(metrics.width * factor).toFixed(2)} ${unit}`],
+      ['Height (Y)', `${(metrics.height * factor).toFixed(2)} ${unit}`],
+      ['Depth (Z)', `${(metrics.depth * factor).toFixed(2)} ${unit}`],
+      ['Triangles', metrics.triangles.toLocaleString()],
+      ['Surface Area', `${metrics.surfaceArea.toFixed(1)} mm²`],
+      ['Est. Volume', `${metrics.volume.toFixed(1)} mm³`],
+      ['Parts / Bodies', String(parts.length || 1)],
+    ];
+
+    let ry = 210;
+    for (const [label, val] of rows) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(sx, ry - 24, 364, 48);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.strokeRect(sx, ry - 24, 364, 48);
+      ctx.fillStyle = '#475569';
+      ctx.font = '14px system-ui, sans-serif';
+      ctx.fillText(label, sx + 14, ry + 5);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 15px system-ui, sans-serif';
+      ctx.fillText(val, sx + 190, ry + 5);
+      ry += 62;
+    }
+
+    sheet.toBlob((blob) => {
+      if (blob) {
+        triggerDownload(blob, `${(fileName || 'cad-model').replace(/\.[^.]+$/, '')}-spec-sheet.png`);
+      }
+    }, 'image/png');
+  }
+
   function triggerDownload(blob: Blob, name: string) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -879,6 +954,15 @@ export function ModelViewer({
                 </button>
               ))}
             </div>
+
+            <button
+              disabled={!fileName || !metrics}
+              onClick={handleExportSpecSheet}
+              className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export Spec Sheet (PNG)
+            </button>
 
             <button
               onClick={handleSendToAiRender}

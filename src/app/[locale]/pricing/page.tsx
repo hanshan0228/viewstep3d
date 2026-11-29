@@ -485,7 +485,9 @@ export default function PricingPage() {
         body: JSON.stringify({ plan: planId, provider }),
       });
       if (res.status === 401) {
-        window.location.href = localePath(locale, '/login');
+        const loginUrl = localePath(locale, '/login');
+        const nextUrl = localePath(locale, '/pricing');
+        window.location.href = `${loginUrl}?redirect=${encodeURIComponent(nextUrl)}`;
         return;
       }
       const data = await res.json();

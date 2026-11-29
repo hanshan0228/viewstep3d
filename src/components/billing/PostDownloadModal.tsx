@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Sparkles, Factory, X } from 'lucide-react';
+import { CheckCircle2, Sparkles, Factory, Crown, X } from 'lucide-react';
 
 interface PostDownloadModalProps {
   open: boolean;
@@ -82,6 +82,24 @@ export function PostDownloadModal({
             </div>
             <span className="text-xs font-semibold text-emerald-600">Quote →</span>
           </a>
+
+          <Link
+            href="/pricing"
+            className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 transition hover:bg-amber-50"
+          >
+            <div className="flex items-start gap-2.5">
+              <Crown className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              <div>
+                <p className="text-xs font-bold text-slate-900">
+                  Starter Pack ($4.9) &amp; Pro Studio
+                </p>
+                <p className="text-[11px] text-slate-600">
+                  Unlock 4K watermark-free renders &amp; commercial AI 3D exports.
+                </p>
+              </div>
+            </div>
+            <span className="text-xs font-semibold text-amber-700">Plans →</span>
+          </Link>
         </div>
       </div>
     </div>

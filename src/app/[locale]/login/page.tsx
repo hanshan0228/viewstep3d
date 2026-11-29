@@ -44,7 +44,12 @@ export default function LoginPage() {
         setError(data.error || 'Authentication failed');
         return;
       }
-      window.location.href = '/dashboard';
+      const nextParam = new URLSearchParams(window.location.search).get('redirect');
+      const safeNext =
+        nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')
+          ? nextParam
+          : '/dashboard';
+      window.location.href = safeNext;
     } catch {
       setError('Network error. Please try again.');
     } finally {
