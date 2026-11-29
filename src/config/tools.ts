@@ -979,6 +979,155 @@ export const TOOLS: ToolConfig[] = [
     faqs: COMMON_CAD_FAQS,
     relatedSlugs: ['step-to-glb', 'step-to-obj', 'step-viewer', 'glb-viewer'],
   },
+  {
+    slug: 'jpeg-to-stl',
+    mode: 'converter',
+    acceptFormats: ['.jpg', '.jpeg', '.png', '.webp'],
+    defaultExport: 'stl',
+    title: 'JPEG to STL Converter Online Free — Turn JPG Photos into 3D STL',
+    description:
+      'Convert JPEG and JPG photos into 3D printable STL models online. Create lithophanes, relief plaques, or AI 3D meshes in your browser.',
+    h1: 'JPEG to STL 3D Converter',
+    subtitle:
+      'Turn any .jpeg or .jpg image into a watertight .stl 3D model for FDM or resin 3D printing—no CAD skills required.',
+    keywords: ['jpeg to stl', 'convert jpeg to stl', 'jpg to stl converter', 'jpeg to stl free'],
+    howToSteps: [
+      'Upload your .jpeg or .jpg image (high contrast logos or portraits work best).',
+      'Choose AI Image-to-3D generation or Lithophane relief mode to build the mesh.',
+      'Preview dimensions in mm and download your binary .stl file ready for slicing.',
+    ],
+    technicalHighlights: [
+      'Supports .jpeg, .jpg, .png, and .webp images directly in your browser.',
+      'Exports watertight binary .stl compatible with Cura, PrusaSlicer, and Bambu Studio.',
+      'Includes instant dimension inspection in millimeters before slicing.',
+    ],
+    faqs: COMMON_CAD_FAQS,
+    relatedSlugs: ['png-to-stl', 'image-to-stl', 'stl-viewer', 'stl-repair'],
+  },
+  {
+    slug: 'glb-to-obj',
+    mode: 'converter',
+    acceptFormats: ['.glb', '.gltf'],
+    defaultExport: 'obj',
+    title: 'GLB to OBJ Converter Online Free — Convert glTF to Wavefront OBJ',
+    description:
+      'Convert .glb and .gltf 3D models to .obj locally in your browser. Zero server uploads, fast mesh export for Blender, Maya, and 3ds Max.',
+    h1: 'Free Online GLB to OBJ Converter',
+    subtitle:
+      'Extract clean Wavefront .obj geometry from .glb or .gltf files right in your browser without installing Blender or desktop converters.',
+    keywords: ['glb to obj', 'convert glb to obj', 'gltf to obj online', 'glb to obj converter'],
+    howToSteps: [
+      'Drag and drop your .glb or .gltf file into the 3D viewport.',
+      'Inspect the mesh, triangle count, and bounding box dimensions.',
+      'Click Export OBJ to download the converted Wavefront .obj file immediately.',
+    ],
+    technicalHighlights: [
+      '100% client-side Three.js & WebGL conversion with zero file uploads.',
+      'Preserves scene geometry for seamless import into legacy CAD or DCC tools.',
+      'Instant measurement in mm, cm, m, or inches before exporting.',
+    ],
+    faqs: COMMON_CAD_FAQS,
+    relatedSlugs: ['glb-viewer', 'glb-to-stl', 'obj-to-glb', 'obj-viewer'],
+  },
+  {
+    slug: '3mf-to-obj',
+    mode: 'converter',
+    acceptFormats: ['.3mf'],
+    defaultExport: 'obj',
+    title: '3MF to OBJ Converter Online Free — Convert 3MF to Wavefront OBJ',
+    description:
+      'Convert .3mf 3D printing packages to .obj meshes locally in your browser. Free, instant, and private with zero cloud uploads.',
+    h1: 'Free Online 3MF to OBJ Converter',
+    subtitle:
+      'Unpack .3mf slicer files from Bambu Studio or PrusaSlicer and export clean .obj meshes in seconds.',
+    keywords: ['3mf to obj', 'convert 3mf to obj', '3mf to obj converter', '3mf to obj online'],
+    howToSteps: [
+      'Drop your .3mf file into the browser viewer.',
+      'Verify multi-part meshes and overall dimensions in the inspector.',
+      'Click Export OBJ to download your Wavefront .obj file.',
+    ],
+    technicalHighlights: [
+      'Parses zipped 3MF XML & mesh payloads locally in browser memory.',
+      'Ideal for bringing 3D print models into Blender, ZBrush, or Maya.',
+      'No registration or file size queue required.',
+    ],
+    faqs: COMMON_CAD_FAQS,
+    relatedSlugs: ['3mf-viewer', '3mf-to-stl', 'obj-viewer', 'obj-to-stl'],
+  },
+  {
+    slug: 'iges-to-obj',
+    mode: 'converter',
+    acceptFormats: ['.igs', '.iges'],
+    defaultExport: 'obj',
+    title: 'IGES to OBJ Converter Online Free — Convert .IGS CAD to .OBJ',
+    description:
+      'Convert .igs and .iges NURBS CAD files to .obj meshes directly in your browser using WebAssembly. Private, NDA-safe, and free.',
+    h1: 'Free Online IGES (.IGS) to OBJ Converter',
+    subtitle:
+      'Tessellate .iges and .igs CAD surfaces into clean Wavefront .obj meshes locally without SolidWorks or Rhino.',
+    keywords: ['iges to obj', 'igs to obj', 'convert iges to obj', 'iges to obj online'],
+    howToSteps: [
+      'Drop your .igs or .iges file onto the canvas.',
+      'Wait 1–3 seconds while the local Open CASCADE WebAssembly kernel tessellates NURBS surfaces.',
+      'Click Export OBJ to save the converted mesh to your computer.',
+    ],
+    technicalHighlights: [
+      'Uses Open CASCADE (OCCT) WebAssembly inside an isolated Web Worker.',
+      'Zero server upload: safe for proprietary mechanical and industrial designs.',
+      'Supports both .igs and .iges extensions.',
+    ],
+    faqs: COMMON_CAD_FAQS,
+    relatedSlugs: ['iges-viewer', 'igs-viewer', 'iges-to-stl', 'iges-to-glb'],
+  },
+  {
+    slug: 'iges-to-glb',
+    mode: 'converter',
+    acceptFormats: ['.igs', '.iges'],
+    defaultExport: 'glb',
+    title: 'IGES to GLB Converter Online Free — Convert .IGS CAD to glTF',
+    description:
+      'Convert .igs and .iges CAD files to lightweight .glb (glTF 2.0) for web, AR, and Blender locally in your browser.',
+    h1: 'Free Online IGES (.IGS) to GLB Converter',
+    subtitle:
+      'Turn heavy .iges/.igs engineering files into compact .glb web 3D assets locally via WebAssembly.',
+    keywords: ['iges to glb', 'igs to glb', 'convert iges to gltf', 'iges to glb online'],
+    howToSteps: [
+      'Upload your .igs or .iges file into the local browser viewer.',
+      'Inspect the tessellated 3D model and dimensions.',
+      'Click Export GLB to download a ready-to-use glTF 2.0 binary file.',
+    ],
+    technicalHighlights: [
+      'Client-side Open CASCADE tessellation with zero server uploads.',
+      'Exports compact .glb ready for Three.js, Shopify 3D, AR Quick Look, and Blender.',
+      'Includes bounding box & surface area inspection.',
+    ],
+    faqs: COMMON_CAD_FAQS,
+    relatedSlugs: ['iges-viewer', 'iges-to-obj', 'step-to-glb', 'glb-viewer'],
+  },
+  {
+    slug: '3d-visualizer',
+    mode: 'viewer',
+    acceptFormats: ['.step', '.stp', '.iges', '.igs', '.stl', '.obj', '.glb', '.gltf', '.3mf'],
+    title: 'Online 3D Visualizer Free — Interactive CAD & Mesh Inspector | ViewStep3D',
+    description:
+      'Free browser-based 3D visualizer for STEP, STP, STL, OBJ, GLB, 3MF, and IGES files. Orbit, wireframe, sectioning, mm measurements, and spec sheet export.',
+    h1: 'Free Online 3D Visualizer & CAD Inspector',
+    subtitle:
+      'Visualize 3D CAD assemblies and print meshes directly in your browser. Inspect dimensions, toggle wireframe, and export high-resolution PNG engineering spec sheets.',
+    keywords: ['3d visualizer', 'online 3d visualizer', '3d model visualizer', 'cad visualizer online'],
+    howToSteps: [
+      'Drag and drop any .step, .stp, .stl, .obj, .glb, or .3mf file into the 3D visualizer.',
+      'Use studio lighting, wireframe overlay, and assembly tree toggles to inspect geometry.',
+      'Export a 1200×760 PNG Spec Sheet or convert to STL, OBJ, or GLB.',
+    ],
+    technicalHighlights: [
+      'Supports both engineering B-Rep CAD (STEP/IGES) and polygon meshes (STL/OBJ/GLB/3MF).',
+      'Built-in 1200×760 PNG Spec Sheet export with dimensions, volume, and triangle count.',
+      '100% client-side WebGL + WebAssembly privacy with zero uploads.',
+    ],
+    faqs: COMMON_CAD_FAQS,
+    relatedSlugs: ['online-3d-viewer', 'cad-viewer', 'step-viewer', 'stl-viewer'],
+  },
 ];
 
 export function getToolBySlug(slug: string): ToolConfig | undefined {

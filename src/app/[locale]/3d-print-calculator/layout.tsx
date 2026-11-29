@@ -7,7 +7,14 @@ const CALC_META: Record<Locale, { title: string; description: string; keywords: 
     title: `3D Print Cost & Filament Calculator Free Online | ${SITE_NAME}`,
     description:
       'Free 3D print calculator. Estimate filament weight from volume, electricity cost, machine depreciation, and selling price in seconds.',
-    keywords: ['3d print calculator', '3d print cost calculator', 'filament cost calculator'],
+    keywords: [
+      '3d print calculator',
+      '3d print cost calculator',
+      '3d print cost calculator free',
+      'filament cost calculator',
+      '3d print time and cost calculator',
+      'resin 3d print cost calculator',
+    ],
   },
   de: {
     title: `3D-Druck Kostenrechner & Filament-Rechner Kostenlos | ${SITE_NAME}`,

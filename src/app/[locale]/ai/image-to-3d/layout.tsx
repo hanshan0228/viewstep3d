@@ -13,12 +13,15 @@ export async function generateMetadata({
   languages['x-default'] = absoluteLocaleUrl('en', '/ai/image-to-3d');
 
   return {
-    title: `Image to 3D Model Free — 2D Image to 3D Print AI | ${SITE_NAME}`,
+    title: `Image to 3D Model Free — AI 3D Model Generator | ${SITE_NAME}`,
     description:
-      'Free AI 2D image to 3D model generator. Convert any photo into a 3D print STL or textured GLB mesh in your browser.',
+      'Free AI 3D model generator & 2D image to 3D converter. Turn any photo into a 3D printable STL or textured GLB mesh in your browser.',
     keywords: [
+      'image to 3d',
       'image to 3d model',
       'image to 3d model free',
+      'ai 3d model generator',
+      'ai 3d model generator free',
       '2d image to 3d model',
       'image to 3d print',
       'image to 3d ai',

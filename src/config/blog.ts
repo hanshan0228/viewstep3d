@@ -226,6 +226,98 @@ export const BLOG_POSTS: BlogPost[] = [
       },
     ],
   },
+  {
+    slug: 'what-is-a-glb-file-gltf-explained',
+    title: 'What Is a GLB File? glTF 2.0 Explained for CAD, Web & Blender (2026)',
+    description:
+      'Learn what a .glb file is, how it differs from .gltf and .stl, and how to open or convert STEP and OBJ files to GLB online for free.',
+    publishedAt: '2026-11-29',
+    readTime: '4 min read',
+    category: 'File Formats',
+    sections: [
+      {
+        heading: 'GLB vs. glTF: The JPEG of 3D',
+        body: [
+          'A .glb file is the binary container format of glTF 2.0 (GL Transmission Format), maintained by the Khronos Group. Unlike .gltf, which stores JSON alongside separate .bin and texture files, .glb packs geometry, PBR materials, hierarchy, and textures into one portable file.',
+        ],
+      },
+      {
+        heading: 'How to Open or Convert to GLB',
+        body: [
+          'You can inspect .glb models directly in ViewStep3D’s Online GLB Viewer, or convert engineering .step and .iges assemblies to .glb locally in your browser for Blender, Shopify 3D, or web embeds.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'what-are-stl-files-3d-printing-guide',
+    title: 'What Are STL Files? Binary vs. ASCII STL Explained for 3D Printing',
+    description:
+      'Everything you need to know about .stl files: how triangle meshes work, binary vs ASCII file sizes, and how to inspect or repair STL files online.',
+    publishedAt: '2026-11-29',
+    readTime: '4 min read',
+    category: 'File Formats',
+    sections: [
+      {
+        heading: 'How STL Represents 3D Geometry',
+        body: [
+          'STL (Stereolithography) represents a 3D surface as a mesh of triangles without color, material, or unit metadata. Because slicers default to millimeters, exporting a CAD model in inches often causes a 25.4x scale mismatch.',
+        ],
+      },
+      {
+        heading: 'Binary vs. ASCII STL',
+        body: [
+          'Binary STL files are typically 5x–10x smaller than ASCII STL files and load much faster in Cura, PrusaSlicer, and Bambu Studio. Use ViewStep3D’s STL Viewer & Repair tool to check dimensions, triangle count, and export compact binary STL.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'sharecad-and-autodesk-viewer-alternatives',
+    title: 'Best Free ShareCAD & Autodesk Viewer Alternatives (No Upload, Browser-Based)',
+    description:
+      'Looking for a fast ShareCAD or Autodesk Viewer alternative without sign-ups or cloud uploads? Compare client-side WebAssembly STEP viewers in 2026.',
+    publishedAt: '2026-11-29',
+    readTime: '4 min read',
+    category: 'CAD Guides',
+    sections: [
+      {
+        heading: 'Why Engineers Switch from Cloud Viewers',
+        body: [
+          'Traditional online CAD viewers like Autodesk Viewer or ShareCAD upload your proprietary .step or .stp files to remote servers and often require account logins or wait queues.',
+        ],
+      },
+      {
+        heading: '100% Client-Side Privacy with WebAssembly',
+        body: [
+          'ViewStep3D compiles Open CASCADE directly to WebAssembly inside your browser. Your NDA-protected assemblies stay on your machine while still giving you part tree inspection, mm measurements, STL/OBJ/GLB export, and 1200×760 PNG spec sheets.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'fix-non-manifold-edges-and-watertight-stl-online',
+    title: 'How to Fix Non-Manifold Edges & Watertight STL Issues Before 3D Printing',
+    description:
+      'Slicer warning about non-manifold edges or open meshes? Learn what causes broken STL files and how to inspect and export clean binary STL online.',
+    publishedAt: '2026-11-29',
+    readTime: '4 min read',
+    category: '3D Printing',
+    sections: [
+      {
+        heading: 'What Does Non-Manifold Mean?',
+        body: [
+          'A watertight (manifold) mesh forms a completely closed volume where every edge is shared by exactly two triangles. Holes, inverted normals, or zero-thickness walls cause slicers like Cura and Bambu Studio to skip layers or fail slicing.',
+        ],
+      },
+      {
+        heading: 'Inspect and Re-Export Clean Binary STL',
+        body: [
+          'Drop your mesh into ViewStep3D’s STL Repair tool to inspect triangle counts, bounding box dimensions, and re-export a clean binary STL—or convert straight from the original .step/.stp B-Rep solid for guaranteed watertight tessellation.',
+        ],
+      },
+    ],
+  },
 ];
 
 export function getBlogPost(slug: string): BlogPost | undefined {
