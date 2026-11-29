@@ -31,6 +31,40 @@ export interface AiDispatchResult {
   immediatePreviewUrl?: string;
 }
 
+async function runFalAiRender(
+  falApiKey: string,
+  prompt: string,
+  jobId: string
+): Promise<AiDispatchResult> {
+  const res = await fetch('https://fal.run/fal-ai/flux/schnell', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Key ${falApiKey}`,
+    },
+    body: JSON.stringify({
+      prompt,
+      image_size: 'square_hd',
+      num_images: 1,
+    }),
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`fal.ai Flux error (${res.status}): ${errText.slice(0, 180)}`);
+  }
+  const data = (await res.json()) as { images?: Array<{ url?: string }> };
+  const url = data?.images?.[0]?.url;
+  if (!url) {
+    throw new Error('fal.ai Flux returned no image URL.');
+  }
+  return {
+    provider: 'fal',
+    providerJobId: `fal_flux_${jobId}`,
+    immediateStatus: 'completed',
+    immediatePreviewUrl: url,
+  };
+}
+
 export async function dispatchAiJob(input: AiDispatchInput): Promise<AiDispatchResult> {
   const cfg = await db.getConfig();
 
@@ -80,7 +114,7 @@ export async function dispatchAiJob(input: AiDispatchInput): Promise<AiDispatchR
     };
   }
 
-  // 3. AI Studio Render via OpenAI / Compatible API configured in /admin
+  // 3. AI Studio Render via OpenAI / Compatible API (auto-fallback to fal.ai Flux on error)
   if (input.jobType === 'ai_render' && cfg.openaiApiKey) {
     const baseUrl = normalizeOpenAiBaseUrl(cfg.openaiBaseUrl);
     const res = await fetch(`${baseUrl}/images/generations`, {
@@ -95,27 +129,32 @@ export async function dispatchAiJob(input: AiDispatchInput): Promise<AiDispatchR
         size: '1024x1024',
       }),
     });
-    if (!res.ok) {
+    if (res.ok) {
+      const data = (await res.json()) as {
+        data?: Array<{ url?: string; b64_json?: string }>;
+      };
+      const first = data?.data?.[0];
+      const previewUrl =
+        first?.url || (first?.b64_json ? `data:image/png;base64,${first.b64_json}` : undefined);
+      if (previewUrl) {
+        return {
+          provider: 'openai',
+          providerJobId: `openai_${input.jobId}`,
+          immediateStatus: 'completed',
+          immediatePreviewUrl: previewUrl,
+        };
+      }
+    } else if (!cfg.falApiKey) {
       const errText = await res.text();
       throw new Error(
         `OpenAI Image API error (${res.status}) for model "${cfg.openaiImageModel}": ${errText.slice(0, 180)}`
       );
     }
-    const data = (await res.json()) as {
-      data?: Array<{ url?: string; b64_json?: string }>;
-    };
-    const first = data?.data?.[0];
-    const previewUrl =
-      first?.url || (first?.b64_json ? `data:image/png;base64,${first.b64_json}` : undefined);
-    if (previewUrl) {
-      return {
-        provider: 'openai',
-        providerJobId: `openai_${input.jobId}`,
-        immediateStatus: 'completed',
-        immediatePreviewUrl: previewUrl,
-      };
-    }
-    throw new Error('OpenAI Image API returned no image URL or base64 data.');
+  }
+
+  // 3b. AI Studio Render via fal.ai Flux Schnell (when falApiKey is configured)
+  if (input.jobType === 'ai_render' && cfg.falApiKey) {
+    return runFalAiRender(cfg.falApiKey, input.prompt || DEFAULT_AI_RENDER_PROMPT, input.jobId);
   }
 
   // 4. Fallback: Replicate API
