@@ -65,7 +65,7 @@ const PRICING_COPY: Record<Locale, PricingCopy> = {
         name: 'Pro Studio',
         price: '$14.9',
         period: '/ month',
-        credits: '300 AI Credits / month',
+        credits: '500 AI Credits / month',
         features: [
           'Everything in Starter',
           'Priority GPU generation queue',
@@ -133,7 +133,7 @@ const PRICING_COPY: Record<Locale, PricingCopy> = {
         name: 'Pro Studio',
         price: '$14.9',
         period: '/ 月',
-        credits: '每月 300 AI 积分',
+        credits: '每月 500 AI 积分',
         features: [
           '包含 Starter 全部功能',
           '优先 GPU 生成队列',
@@ -201,7 +201,7 @@ const PRICING_COPY: Record<Locale, PricingCopy> = {
         name: 'Pro Studio',
         price: '$14.9',
         period: '/ Monat',
-        credits: '300 KI-Credits / Monat',
+        credits: '500 KI-Credits / Monat',
         features: [
           'Alles aus Starter',
           'Priorisierte GPU-Warteschlange',
@@ -269,7 +269,7 @@ const PRICING_COPY: Record<Locale, PricingCopy> = {
         name: 'Pro Studio',
         price: '$14.9',
         period: '/ 月',
-        credits: '月間 300 AIクレジット',
+        credits: '月間 500 AIクレジット',
         features: [
           'Starter の全機能',
           '優先 GPU 生成キュー',
@@ -337,7 +337,7 @@ const PRICING_COPY: Record<Locale, PricingCopy> = {
         name: 'Pro Studio',
         price: '$14.9',
         period: '/ mes',
-        credits: '300 Créditos IA / mes',
+        credits: '500 Créditos IA / mes',
         features: [
           'Todo lo de Starter',
           'Cola GPU prioritaria',
@@ -405,7 +405,7 @@ const PRICING_COPY: Record<Locale, PricingCopy> = {
         name: 'Pro Studio',
         price: '$14.9',
         period: '/ mois',
-        credits: '300 Crédits IA / mois',
+        credits: '500 Crédits IA / mois',
         features: [
           'Tout ce qui est dans Starter',
           'File GPU prioritaire',

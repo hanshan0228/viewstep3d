@@ -101,9 +101,10 @@ export async function POST(req: NextRequest) {
     if (blockedRes) return blockedRes;
 
     const costCredits = 5;
+    const chargeRef = `cad_${Date.now()}`;
     let remainingCredits: number;
     try {
-      remainingCredits = await db.deductCredits(user.id, costCredits, `cad_${Date.now()}`);
+      remainingCredits = await db.deductCredits(user.id, costCredits, chargeRef);
     } catch {
       return NextResponse.json(
         { error: 'Insufficient credits. Please upgrade or buy a credit pack.' },
@@ -114,45 +115,58 @@ export async function POST(req: NextRequest) {
     let spec: ParametricSpec;
     let provider = 'mock';
 
-    if (cfg.openaiApiKey) {
-      const systemPrompt = [
-        'You are a mechanical CAD parametric generator.',
-        'Return ONLY valid JSON matching this schema:',
-        '{ "title": string, "parameters": { [key]: { "label": string, "value": number, "min": number, "max": number, "step": number, "unit": "mm" } }, "parts": [{ "name": string, "shape": "box"|"cylinder"|"torus", "sizeExpr": [string, string, string], "posExpr": [string, string, string], "color": "#hex" }] }',
-        'For box: sizeExpr=[width,height,depth]. For cylinder: sizeExpr=[topRadius,bottomRadius,height]. For torus: sizeExpr=[radius,tube,16].',
-        'Expressions in sizeExpr/posExpr must only use parameter keys, numbers, +, -, *, /, spaces, and parentheses.',
-      ].join(' ');
+    try {
+      if (cfg.openaiApiKey) {
+        const systemPrompt = [
+          'You are a mechanical CAD parametric generator.',
+          'Return ONLY valid JSON matching this schema:',
+          '{ "title": string, "parameters": { [key]: { "label": string, "value": number, "min": number, "max": number, "step": number, "unit": "mm" } }, "parts": [{ "name": string, "shape": "box"|"cylinder"|"torus", "sizeExpr": [string, string, string], "posExpr": [string, string, string], "color": "#hex" }] }',
+          'Three.js Y-up coordinate rules: box sizeExpr=[width(X),height(Y),depth(Z)]; cylinder sizeExpr=[topRadius,bottomRadius,height(Y)]; torus sizeExpr=[radius,tube,16]. Place parts relative to y=0 ground (e.g. base center y = thickness / 2).',
+          'Expressions in sizeExpr/posExpr must only use parameter keys, numbers, +, -, *, /, spaces, and parentheses.',
+          'Example part: {"name":"Base","shape":"box","sizeExpr":["width","thickness","depth"],"posExpr":["0","thickness / 2","0"],"color":"#6366f1"}',
+        ].join(' ');
 
-      const aiRes = await fetch(`${cfg.openaiBaseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${cfg.openaiApiKey}`,
-        },
-        body: JSON.stringify({
+        const payload: Record<string, unknown> = {
           model: cfg.openaiModel,
           response_format: { type: 'json_object' },
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: `Generate a millimeter-accurate CAD part for: ${prompt}` },
           ],
-        }),
-      });
+        };
+        // Cap reasoning effort on GPT-5/6/o-series models to avoid unnecessary quota burn on simple JSON output
+        if (/^gpt-(?:5|6|o[1-9])|^o[1-9]/i.test(cfg.openaiModel)) {
+          payload.reasoning_effort = 'low';
+        }
 
-      if (!aiRes.ok) {
-        const errText = await aiRes.text();
-        return NextResponse.json(
-          { error: `OpenAI API Error (${aiRes.status}): ${errText.slice(0, 200)}` },
-          { status: 502 }
-        );
+        const aiRes = await fetch(`${cfg.openaiBaseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${cfg.openaiApiKey}`,
+          },
+          body: JSON.stringify(payload),
+        });
+
+        if (!aiRes.ok) {
+          const errText = await aiRes.text();
+          await db.refundCredits(user.id, costCredits, chargeRef).catch(() => {});
+          return NextResponse.json(
+            { error: `OpenAI API Error (${aiRes.status}): ${errText.slice(0, 200)}` },
+            { status: 502 }
+          );
+        }
+
+        const aiJson = await aiRes.json();
+        const content = aiJson?.choices?.[0]?.message?.content;
+        spec = JSON.parse(content) as ParametricSpec;
+        provider = cfg.openaiModel;
+      } else {
+        spec = buildMockSpec(prompt);
       }
-
-      const aiJson = await aiRes.json();
-      const content = aiJson?.choices?.[0]?.message?.content;
-      spec = JSON.parse(content) as ParametricSpec;
-      provider = cfg.openaiModel;
-    } else {
-      spec = buildMockSpec(prompt);
+    } catch (genErr) {
+      await db.refundCredits(user.id, costCredits, chargeRef).catch(() => {});
+      throw genErr;
     }
 
     const jobId = crypto.randomUUID();
@@ -160,7 +174,7 @@ export async function POST(req: NextRequest) {
     await db.createJob({
       id: jobId,
       userId: user.id,
-      jobType: 'image_to_3d',
+      jobType: 'cad_ai',
       provider,
       status: 'completed',
       prompt,

@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import {
+  getAuthHintCookieConfig,
   getSessionCookieConfig,
   hashPassword,
   signSessionToken,
@@ -70,7 +71,7 @@ export async function GET(req: NextRequest) {
       user = await db.createUser({
         id: crypto.randomUUID(),
         email: cleanEmail,
-        passwordHash: hashPassword(crypto.randomBytes(24).toString('hex')),
+        passwordHash: await hashPassword(crypto.randomBytes(24).toString('hex')),
         name: profile.name || cleanEmail.split('@')[0],
         role: 'user',
         plan: 'free',
@@ -86,7 +87,9 @@ export async function GET(req: NextRequest) {
     const sessionToken = signSessionToken(user.id);
     const res = NextResponse.redirect(new URL('/dashboard', origin));
     res.cookies.delete('google_oauth_state');
-    res.cookies.set(getSessionCookieConfig(sessionToken));
+    const isHttps = req.nextUrl.protocol === 'https:';
+    res.cookies.set(getSessionCookieConfig(sessionToken, isHttps));
+    res.cookies.set(getAuthHintCookieConfig(isHttps));
     return res;
   } catch {
     return NextResponse.redirect(new URL('/login?error=oauth_error', origin));

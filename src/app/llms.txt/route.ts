@@ -3,6 +3,8 @@ import { SITE_NAME, SITE_URL } from '@/config/site';
 import { TOOLS } from '@/config/tools';
 import { BLOG_POSTS } from '@/config/blog';
 
+export const dynamic = 'force-static';
+
 // AI SEO (GEO): Structured markdown manifest for ChatGPT, Perplexity, Claude, and Google AI Overviews.
 export async function GET() {
   const lines = [

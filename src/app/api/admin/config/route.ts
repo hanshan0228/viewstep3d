@@ -40,6 +40,7 @@ export async function GET() {
       waffoStudioProductId: cfg.waffoStudioProductId,
       hasWaffo: Boolean(cfg.waffoMerchantId && cfg.waffoPrivateKey),
       affiliateQuoteUrl: cfg.affiliateQuoteUrl,
+      gaMeasurementId: cfg.gaMeasurementId || '',
       hasOpenAiKey: Boolean(cfg.openaiApiKey),
       hasFalKey: Boolean(cfg.falApiKey),
       hasTripoKey: Boolean(cfg.tripoApiKey),
@@ -120,6 +121,16 @@ export async function POST(req: NextRequest) {
   }
   if (typeof body.affiliateQuoteUrl === 'string' && body.affiliateQuoteUrl.trim()) {
     patch.affiliateQuoteUrl = body.affiliateQuoteUrl.trim();
+  }
+  if (typeof body.gaMeasurementId === 'string') {
+    const cleanGa = body.gaMeasurementId.trim();
+    if (cleanGa && !/^G-[A-Z0-9]+$/i.test(cleanGa)) {
+      return NextResponse.json(
+        { error: 'Invalid GA4 Measurement ID (expected G-XXXXXXXXXX)' },
+        { status: 400 }
+      );
+    }
+    patch.gaMeasurementId = cleanGa;
   }
 
   await db.updateConfig(patch);

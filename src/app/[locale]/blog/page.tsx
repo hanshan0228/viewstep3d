@@ -1,7 +1,22 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BLOG_POSTS } from '@/config/blog';
-import { localePath, type Locale } from '@/config/site';
+import { SITE_NAME, buildEnglishOnlyMetadata, localePath, type Locale } from '@/config/site';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = (await params) as { locale: Locale };
+  return buildEnglishOnlyMetadata(
+    locale,
+    '/blog',
+    `CAD, STEP & 3D Printing Engineering Guides | ${SITE_NAME}`,
+    'Practical engineering tutorials on ISO 10303 STEP AP203/AP214/AP242 standards, 3MF vs. STL slicing, and browser WebAssembly CAD workflows.'
+  );
+}
 
 export default async function BlogIndexPage({
   params,

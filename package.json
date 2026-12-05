@@ -5,6 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:cf": "node scripts/build-cf-free.mjs",
+    "deploy:cf": "wrangler deploy -c wrangler.toml --autoconfig=false --keep-vars",
+    "test:cf": "node --test scripts/test-cf-worker.mjs",
     "start": "next start",
     "lint": "eslint .",
     "postinstall": "node scripts/copy-wasm.mjs"

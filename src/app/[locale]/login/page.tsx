@@ -37,6 +37,9 @@ export default function LoginPage() {
         setError(data.error || 'Authentication failed');
         return;
       }
+      try {
+        sessionStorage.removeItem('vs_auth_state');
+      } catch {}
       window.location.href = '/dashboard';
     } catch {
       setError('Network error. Please try again.');

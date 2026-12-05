@@ -104,11 +104,11 @@ export function DownloadGateModal({
               $14.9 <span className="text-xs font-normal text-slate-600">/ month</span>
             </p>
             <p className="mt-0.5 text-[11px] font-semibold text-indigo-600">
-              ~$0.49 / AI model (Save 50%)
+              ~$0.30 / AI model (Save 70%)
             </p>
             <ul className="mt-3 space-y-1.5 text-xs text-slate-700">
               <li className="flex items-center gap-1.5">
-                <Check className="h-3.5 w-3.5 text-indigo-600" /> 300 AI Credits / mo
+                <Check className="h-3.5 w-3.5 text-indigo-600" /> 500 AI Credits / mo
               </li>
               <li className="flex items-center gap-1.5">
                 <Check className="h-3.5 w-3.5 text-indigo-600" /> Priority Queue + 4K Renders

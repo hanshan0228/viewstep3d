@@ -1,0 +1,135 @@
+import {
+  NextRequest,
+  NextResponse,
+  runWithCloudflareContext,
+  type ExecutionContext,
+} from './next-shim';
+
+import * as adminConfig from '../src/app/api/admin/config/route';
+import * as adminPaypalProvision from '../src/app/api/admin/paypal/provision/route';
+import * as adminUsers from '../src/app/api/admin/users/route';
+import * as adminWaffoProvision from '../src/app/api/admin/waffo/provision/route';
+import * as aiCadParametric from '../src/app/api/ai/cad-parametric/route';
+import * as aiCreateJob from '../src/app/api/ai/create-job/route';
+import * as aiJobStatus from '../src/app/api/ai/job-status/route';
+import * as authGoogle from '../src/app/api/auth/google/route';
+import * as authGoogleCallback from '../src/app/api/auth/google/callback/route';
+import * as authLogin from '../src/app/api/auth/login/route';
+import * as authLogout from '../src/app/api/auth/logout/route';
+import * as authMe from '../src/app/api/auth/me/route';
+import * as authRegister from '../src/app/api/auth/register/route';
+import * as billingCheckout from '../src/app/api/billing/checkout/route';
+import * as billingPaypalCapture from '../src/app/api/billing/paypal/capture/route';
+import * as billingPaypalSubReturn from '../src/app/api/billing/paypal/subscription-return/route';
+import * as billingPaypalWebhook from '../src/app/api/billing/paypal/webhook/route';
+import * as billingSubscription from '../src/app/api/billing/subscription/route';
+import * as configPublic from '../src/app/api/config/public/route';
+import * as downloadRoute from '../src/app/api/download/route';
+import * as uploadPresign from '../src/app/api/upload/presign/route';
+import * as webhookAiProvider from '../src/app/api/webhooks/ai-provider/route';
+import * as webhookPayment from '../src/app/api/webhooks/payment/route';
+import * as webhookWaffo from '../src/app/api/webhooks/waffo/route';
+
+type Handler = (req: never) => Promise<Response> | Response;
+type RouteModule = Partial<Record<'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', Handler>>;
+
+const API_ROUTES = {
+  '/api/admin/config': adminConfig,
+  '/api/admin/paypal/provision': adminPaypalProvision,
+  '/api/admin/users': adminUsers,
+  '/api/admin/waffo/provision': adminWaffoProvision,
+  '/api/ai/cad-parametric': aiCadParametric,
+  '/api/ai/create-job': aiCreateJob,
+  '/api/ai/job-status': aiJobStatus,
+  '/api/auth/google': authGoogle,
+  '/api/auth/google/callback': authGoogleCallback,
+  '/api/auth/login': authLogin,
+  '/api/auth/logout': authLogout,
+  '/api/auth/me': authMe,
+  '/api/auth/register': authRegister,
+  '/api/billing/checkout': billingCheckout,
+  '/api/billing/paypal/capture': billingPaypalCapture,
+  '/api/billing/paypal/subscription-return': billingPaypalSubReturn,
+  '/api/billing/paypal/webhook': billingPaypalWebhook,
+  '/api/billing/subscription': billingSubscription,
+  '/api/config/public': configPublic,
+  '/api/download': downloadRoute,
+  '/api/upload/presign': uploadPresign,
+  '/api/webhooks/ai-provider': webhookAiProvider,
+  '/api/webhooks/payment': webhookPayment,
+  '/api/webhooks/waffo': webhookWaffo,
+} as unknown as Record<string, RouteModule>;
+
+const LEGACY_REDIRECTS: Record<string, string> = {
+  '/jpeg-to-stl': '/png-to-stl',
+  '/blog/what-is-a-glb-file-gltf-explained': '/glb-viewer',
+  '/fr/blog/sharecad-and-autodesk-viewer-alternatives': '/fr/step-viewer',
+};
+
+interface WorkerEnv extends Record<string, unknown> {
+  ASSETS?: { fetch: (req: Request) => Promise<Response> };
+}
+
+export default {
+  async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url);
+    const host = (request.headers.get('host') || url.hostname || '').toLowerCase();
+
+    if (host === 'www.viewstep3d.com') {
+      url.protocol = 'https:';
+      url.hostname = 'viewstep3d.com';
+      url.port = '';
+      if (url.pathname === '/en' || url.pathname.startsWith('/en/')) {
+        url.pathname = url.pathname.slice(3) || '/';
+      }
+      return Response.redirect(url.href, 308);
+    }
+
+    if (url.pathname === '/en' || url.pathname.startsWith('/en/')) {
+      url.pathname = url.pathname.slice(3) || '/';
+      return Response.redirect(url.href, 308);
+    }
+
+    const legacyTarget = LEGACY_REDIRECTS[url.pathname];
+    if (legacyTarget) {
+      return Response.redirect(`${url.origin}${legacyTarget}${url.search}`, 301);
+    }
+
+    if (url.pathname.startsWith('/api/')) {
+      const mod = API_ROUTES[url.pathname];
+      if (!mod) {
+        return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      }
+      const method = request.method.toUpperCase() as keyof RouteModule;
+      const handler = mod[method];
+      if (!handler) {
+        return NextResponse.json({ error: 'Method not allowed' }, { status: 405 });
+      }
+      const cache = typeof caches !== 'undefined' ? (caches as unknown as { default?: Cache }).default : undefined;
+      if (url.pathname === '/api/config/public' && method === 'GET' && cache) {
+        const cacheKey = new Request(`${url.origin}/api/config/public`, { method: 'GET' });
+        const cached = await cache.match(cacheKey);
+        if (cached) return cached;
+        const response = await runWithCloudflareContext(request, env, ctx, async () =>
+          handler(new NextRequest(request) as never)
+        );
+        if (response.status === 200) {
+          ctx?.waitUntil?.(cache.put(cacheKey, response.clone()));
+        }
+        return response;
+      }
+      return runWithCloudflareContext(request, env, ctx, async () => {
+        const response = await handler(new NextRequest(request) as never);
+        if (url.pathname === '/api/admin/config' && method === 'POST' && response.status === 200 && cache) {
+          ctx?.waitUntil?.(cache.delete(new Request(`${url.origin}/api/config/public`, { method: 'GET' })));
+        }
+        return response;
+      });
+    }
+
+    if (env.ASSETS) {
+      return env.ASSETS.fetch(request);
+    }
+    return new Response('Not Found', { status: 404 });
+  },
+};

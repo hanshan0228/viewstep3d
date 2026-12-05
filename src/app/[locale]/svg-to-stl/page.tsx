@@ -241,6 +241,99 @@ export default function SvgToStlPage() {
         fileName="extruded-svg.stl"
         onClose={() => setDownloaded(false)}
       />
+
+      {/* SEO & Engineering Guide Section */}
+      <section className="mt-16 space-y-10 border-t border-slate-200 pt-12">
+        <div className="grid gap-8 md:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 className="text-xl font-bold text-slate-900">
+              How to Convert SVG to 3D Printable STL Online
+            </h2>
+            <ol className="mt-4 space-y-2.5 text-sm leading-relaxed text-slate-700">
+              <li>
+                <strong className="text-slate-900">1. Prepare clean closed vector paths:</strong>{' '}
+                Convert any strokes or live text in Illustrator, Figma, or Inkscape into filled compound paths (Object → Path → Outline Stroke) before saving as `.svg`.
+              </li>
+              <li>
+                <strong className="text-slate-900">2. Set millimeter extrusion depth &amp; bevel:</strong>{' '}
+                Use 2–4 mm for flat keychains or magnets, 6–12 mm for desk logos, and enable Smooth Beveled Edges to eliminate sharp 90° slicer overhangs.
+              </li>
+              <li>
+                <strong className="text-slate-900">3. Verify scale and export binary STL:</strong>{' '}
+                Check the 3D preview with orbit controls and click Download 3D STL. Import directly into Bambu Studio, PrusaSlicer, or Cura.
+              </li>
+            </ol>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 className="text-xl font-bold text-slate-900">
+              Recommended Extrusion Thickness &amp; Print Settings
+            </h2>
+            <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 uppercase text-slate-600">
+                  <tr>
+                    <th className="px-3 py-2">Project Type</th>
+                    <th className="px-3 py-2">Thickness (Z)</th>
+                    <th className="px-3 py-2">Layer Height</th>
+                    <th className="px-3 py-2">Infill</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-slate-700">
+                  <tr>
+                    <td className="px-3 py-2 font-medium text-slate-900">Keychain / Tag</td>
+                    <td className="px-3 py-2">3.0 – 4.5 mm</td>
+                    <td className="px-3 py-2">0.16 mm</td>
+                    <td className="px-3 py-2">25% Gyroid</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 font-medium text-slate-900">Cookie Cutter / Stamp</td>
+                    <td className="px-3 py-2">12.0 – 15.0 mm</td>
+                    <td className="px-3 py-2">0.20 mm</td>
+                    <td className="px-3 py-2">100% Walls</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 font-medium text-slate-900">Wall Logo / Sign</td>
+                    <td className="px-3 py-2">6.0 – 10.0 mm</td>
+                    <td className="px-3 py-2">0.20 mm</td>
+                    <td className="px-3 py-2">15% Grid</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <h2 className="text-xl font-bold text-slate-900">SVG to STL Frequently Asked Questions</h2>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Why are parts of my SVG missing or inverted after extruding?
+              </h3>
+              <p className="mt-1 text-sm text-slate-600">
+                SVG files containing un-expanded strokes, embedded raster PNGs, or overlapping sub-paths cannot form closed 2D polygons. Expand strokes to paths and merge overlapping shapes using Union in Inkscape or Illustrator.
+              </p>
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Are my brand logos uploaded to a cloud server?
+              </h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Never. Vector parsing, shape triangulation, and binary STL export happen 100% locally inside your browser using Three.js. Need to check the final file dimensions? Open it in our{' '}
+                <Link href="/stl-viewer" className="font-medium text-indigo-600 underline">
+                  Free STL Viewer
+                </Link>{' '}
+                or estimate print cost in the{' '}
+                <Link href="/3d-print-calculator" className="font-medium text-indigo-600 underline">
+                  3D Print Calculator
+                </Link>
+                .
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

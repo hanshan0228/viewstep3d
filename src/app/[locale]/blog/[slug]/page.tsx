@@ -3,7 +3,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BLOG_POSTS, getBlogPost } from '@/config/blog';
-import { LOCALES, SITE_NAME, SITE_URL, absoluteLocaleUrl, localePath, type Locale } from '@/config/site';
+import {
+  LOCALES,
+  SITE_NAME,
+  SITE_URL,
+  absoluteLocaleUrl,
+  buildEnglishOnlyMetadata,
+  localePath,
+  type Locale,
+} from '@/config/site';
 import { JsonLd } from '@/components/seo/JsonLd';
 
 export function generateStaticParams() {
@@ -24,13 +32,12 @@ export async function generateMetadata({
   const { locale, slug } = (await params) as { locale: Locale; slug: string };
   const post = getBlogPost(slug);
   if (!post) return {};
-  return {
-    title: `${post.title} | ViewStep3D`,
-    description: post.description,
-    alternates: {
-      canonical: absoluteLocaleUrl(locale, `/blog/${slug}`),
-    },
-  };
+  return buildEnglishOnlyMetadata(
+    locale,
+    `/blog/${slug}`,
+    `${post.title} | ${SITE_NAME}`,
+    post.description
+  );
 }
 
 export default async function BlogArticlePage({
@@ -75,20 +82,56 @@ export default async function BlogArticlePage({
             </div>
           </section>
         ))}
+
+        {post.table && (
+          <section>
+            <h2 className="text-xl font-bold text-slate-900">{post.table.title}</h2>
+            <div className="mt-3 overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-white text-xs uppercase text-slate-600">
+                  <tr>
+                    {post.table.headers.map((h) => (
+                      <th key={h} className="px-4 py-3">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 bg-slate-50 text-slate-700">
+                  {post.table.rows.map((row) => (
+                    <tr key={row[0]}>
+                      {row.map((cell, ci) => (
+                        <td
+                          key={ci}
+                          className={
+                            ci === 0 ? 'px-4 py-3 font-medium text-slate-900' : 'px-4 py-3'
+                          }
+                        >
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
       </div>
 
       <div className="mt-12 rounded-2xl border border-indigo-500/40 bg-indigo-50/70 p-6">
         <p className="text-base font-semibold text-slate-900">
-          Try Opening Your STEP / STP File Right Now
+          {post.ctaTitle || 'Try Opening Your STEP / STP File Right Now'}
         </p>
         <p className="mt-1 text-sm text-slate-600">
-          100% browser-based Open CASCADE WebAssembly viewer—zero uploads, instant STL/OBJ/GLB conversion.
+          {post.ctaDescription ||
+            '100% browser-based Open CASCADE WebAssembly viewer—zero uploads, instant STL/OBJ/GLB conversion.'}
         </p>
         <Link
-          href={localePath(locale, '/step-viewer')}
+          href={localePath(locale, post.ctaHref || '/step-viewer')}
           className="mt-4 inline-block rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
         >
-          Open Free STEP Viewer →
+          {post.ctaLabel || 'Open Free STEP Viewer →'}
         </Link>
       </div>
     </article>

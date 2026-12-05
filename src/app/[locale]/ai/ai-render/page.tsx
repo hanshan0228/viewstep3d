@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { Sparkles, Loader2, Download, CheckCircle2 } from 'lucide-react';
 import { DownloadGateModal } from '@/components/billing/DownloadGateModal';
 import { LOCALES, localePath, type Locale } from '@/config/site';
+import { uploadReferenceAsset } from '@/lib/upload';
 
 const PRESETS = [
   'Brushed anodized aluminum, softbox studio lighting, dark slate',
@@ -22,6 +23,7 @@ export default function AiRenderPage() {
   const [snapshot, setSnapshot] = useState<string | null>(null);
   const [prompt, setPrompt] = useState(PRESETS[0]);
   const [jobId, setJobId] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'processing' | 'completed'>('idle');
   const [error, setError] = useState<string | null>(null);
   const [gateOpen, setGateOpen] = useState(false);
@@ -37,6 +39,7 @@ export default function AiRenderPage() {
       const res = await fetch(`/api/ai/job-status?jobId=${jobId}`);
       const data = await res.json();
       if (data.job?.status === 'completed') {
+        if (data.job?.previewUrl) setPreviewUrl(data.job.previewUrl);
         setStatus('completed');
         clearInterval(timer);
       }
@@ -46,14 +49,32 @@ export default function AiRenderPage() {
 
   async function handleRender() {
     setError(null);
+    setPreviewUrl(null);
     setStatus('processing');
     try {
+      let inputUrl: string | undefined;
+      let inputR2Key: string | undefined;
+
+      if (snapshot) {
+        const snapRes = await fetch(snapshot);
+        const snapBlob = await snapRes.blob();
+        const uploaded = await uploadReferenceAsset(snapBlob, 'cad-viewport.png');
+        if (uploaded.unauthorized) {
+          window.location.href = localePath(locale, '/login');
+          return;
+        }
+        inputUrl = uploaded.inputUrl;
+        inputR2Key = uploaded.inputR2Key;
+      }
+
       const res = await fetch('/api/ai/create-job', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           jobType: 'ai_render',
           prompt,
+          inputUrl,
+          inputR2Key,
           locale,
         }),
       });
@@ -84,7 +105,7 @@ export default function AiRenderPage() {
     if (!jobId) return;
     const res = await fetch(`/api/download?jobId=${jobId}`);
     if (res.status === 401) {
-      window.location.href = '/login';
+      window.location.href = localePath(locale, '/login');
       return;
     }
     if (res.status === 402) {
@@ -92,7 +113,16 @@ export default function AiRenderPage() {
       return;
     }
     if (res.ok) {
-      alert('Unlocked! High-resolution 4K studio render download started.');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `viewstep3d-render-${jobId}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } else {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setError(data.error || 'Download failed');
     }
   }
 
@@ -190,13 +220,21 @@ export default function AiRenderPage() {
               <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
             )}
             {status === 'completed' && (
-              <div className="space-y-2">
-                <CheckCircle2 className="mx-auto h-9 w-9 text-emerald-600" />
-                <p className="text-sm font-semibold text-slate-900">
-                  4K Studio Render Completed
-                </p>
-                <p className="text-xs text-slate-600">{prompt}</p>
-              </div>
+              previewUrl && (previewUrl.startsWith('data:image/') || previewUrl.startsWith('http') || previewUrl.startsWith('/')) ? (
+                <img
+                  src={previewUrl}
+                  alt="AI Studio Render"
+                  className="h-full w-full rounded-lg object-contain"
+                />
+              ) : (
+                <div className="space-y-2">
+                  <CheckCircle2 className="mx-auto h-9 w-9 text-emerald-600" />
+                  <p className="text-sm font-semibold text-slate-900">
+                    4K Studio Render Completed
+                  </p>
+                  <p className="text-xs text-slate-600">{prompt}</p>
+                </div>
+              )
             )}
           </div>
 

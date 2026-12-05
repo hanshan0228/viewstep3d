@@ -7,26 +7,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
   const entries: MetadataRoute.Sitemap = [];
 
-  const staticPaths = [
-    '/',
-    '/ai/cad-ai',
-    '/ai/image-to-3d',
-    '/ai/ai-render',
-    '/3d-print-calculator',
-    '/lithophane-maker',
-    '/svg-to-stl',
-    '/pricing',
-    '/blog',
-    '/contact',
-    '/legal/privacy-policy',
-    '/legal/terms-of-service',
-    '/legal/acceptable-use-policy',
-    '/legal/refund-policy',
-    ...TOOLS.map((t) => `/${t.slug}`),
-    ...BLOG_POSTS.map((p) => `/blog/${p.slug}`),
-  ];
+  // Pages with genuine 6-locale localization
+  const localizedPaths = ['/', '/pricing', ...TOOLS.map((t) => `/${t.slug}`)];
 
-  for (const path of staticPaths) {
+  for (const path of localizedPaths) {
     const languages: Record<string, string> = {};
     for (const loc of LOCALES) {
       languages[loc] = absoluteLocaleUrl(loc, path);
@@ -42,6 +26,27 @@ export default function sitemap(): MetadataRoute.Sitemap {
         alternates: { languages },
       });
     }
+  }
+
+  // English-only high-value tools, AI pages & guides (avoid submitting untranslated duplicates)
+  const englishOnlyPaths = [
+    '/svg-to-stl',
+    '/lithophane-maker',
+    '/3d-print-calculator',
+    '/ai/cad-ai',
+    '/ai/image-to-3d',
+    '/ai/ai-render',
+    '/blog',
+    ...BLOG_POSTS.map((p) => `/blog/${p.slug}`),
+  ];
+
+  for (const path of englishOnlyPaths) {
+    entries.push({
+      url: absoluteLocaleUrl('en', path),
+      lastModified: now,
+      changeFrequency: 'weekly',
+      priority: path.startsWith('/blog/') ? 0.7 : 0.9,
+    });
   }
 
   return entries;

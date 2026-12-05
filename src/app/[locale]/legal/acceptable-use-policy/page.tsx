@@ -2,9 +2,8 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
-  LOCALES,
   SITE_NAME,
-  absoluteLocaleUrl,
+  buildEnglishOnlyMetadata,
   localePath,
   type Locale,
 } from '@/config/site';
@@ -15,21 +14,12 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = (await params) as { locale: Locale };
-  const languages: Record<string, string> = {};
-  for (const loc of LOCALES) {
-    languages[loc] = absoluteLocaleUrl(loc, '/legal/acceptable-use-policy');
-  }
-  languages['x-default'] = absoluteLocaleUrl('en', '/legal/acceptable-use-policy');
-
-  return {
-    title: `Acceptable Use Policy (AUP) | ${SITE_NAME}`,
-    description:
-      'ViewStep3D Acceptable Use Policy covering prohibited AI content, likeness consent for uploaded images, automated prompt screening, enforcement actions, and abuse reporting.',
-    alternates: {
-      canonical: absoluteLocaleUrl(locale, '/legal/acceptable-use-policy'),
-      languages,
-    },
-  };
+  return buildEnglishOnlyMetadata(
+    locale,
+    '/legal/acceptable-use-policy',
+    `Acceptable Use Policy (AUP) | ${SITE_NAME}`,
+    'ViewStep3D Acceptable Use Policy covering prohibited AI content, likeness consent for uploaded images, automated prompt screening, enforcement actions, and abuse reporting.'
+  );
 }
 
 export default async function AcceptableUsePolicyPage({

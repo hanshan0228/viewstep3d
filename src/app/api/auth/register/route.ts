@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import {
+  getAuthHintCookieConfig,
   getSessionCookieConfig,
   hashPassword,
   signSessionToken,
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
     const user = await db.createUser({
       id: crypto.randomUUID(),
       email: cleanEmail,
-      passwordHash: hashPassword(cleanPass),
+      passwordHash: await hashPassword(cleanPass),
       name: String(name || cleanEmail.split('@')[0]),
       role: 'user',
       plan: 'free',
@@ -70,7 +71,9 @@ export async function POST(req: NextRequest) {
         credits: user.monthlyCredits + user.topupCredits,
       },
     });
-    res.cookies.set(getSessionCookieConfig(token));
+    const isHttps = req.nextUrl.protocol === 'https:';
+    res.cookies.set(getSessionCookieConfig(token, isHttps));
+    res.cookies.set(getAuthHintCookieConfig(isHttps));
     return res;
   } catch (err) {
     return NextResponse.json(

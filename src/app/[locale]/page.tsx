@@ -12,7 +12,7 @@ import {
 } from '@/config/site';
 import { getDictionary } from '@/config/i18n';
 import { TOOLS } from '@/config/tools';
-import { ModelViewer } from '@/components/viewer/ModelViewer';
+import { LazyModelViewer } from '@/components/viewer/LazyModelViewer';
 import { JsonLd } from '@/components/seo/JsonLd';
 
 export async function generateMetadata({
@@ -92,7 +92,7 @@ export default async function HomePage({
 
       {/* Interactive Viewer */}
       <section className="mt-8">
-        <ModelViewer locale={locale} dict={dict} />
+        <LazyModelViewer locale={locale} dict={dict} />
       </section>
 
       {/* Value Props */}

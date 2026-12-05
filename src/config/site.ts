@@ -33,3 +33,23 @@ export function absoluteLocaleUrl(locale: Locale, path: string): string {
   const p = localePath(locale, path);
   return `${SITE_URL}${p === '/' ? '' : p}`;
 }
+
+/**
+ * Generates metadata for pages that are currently authored only in English.
+ * Non-English routes remain accessible for navigation but canonicalize to English
+ * and carry noindex so Google never penalizes duplicate untranslated copies.
+ */
+export function buildEnglishOnlyMetadata(
+  locale: Locale,
+  path: string,
+  title: string,
+  description: string
+) {
+  const enUrl = absoluteLocaleUrl('en', path);
+  return {
+    title,
+    description,
+    alternates: { canonical: enUrl },
+    ...(locale !== 'en' ? { robots: { index: false, follow: true } } : {}),
+  };
+}

@@ -20,7 +20,7 @@ import {
 import { getDictionary } from '@/config/i18n';
 import { TOOLS, getToolBySlug } from '@/config/tools';
 import { localizeTool } from '@/config/tools-i18n';
-import { ModelViewer } from '@/components/viewer/ModelViewer';
+import { LazyModelViewer } from '@/components/viewer/LazyModelViewer';
 import { JsonLd } from '@/components/seo/JsonLd';
 
 export function generateStaticParams() {
@@ -55,7 +55,6 @@ export async function generateMetadata({
   return {
     title: tool.title,
     description: tool.description,
-    keywords: tool.keywords,
     alternates: {
       canonical: absoluteLocaleUrl(locale, `/${tool.slug}`),
       languages,
@@ -69,6 +68,164 @@ export async function generateMetadata({
     },
   };
 }
+
+type ToolFamily = 'cad_brep' | 'print_mesh' | 'asset_3d' | 'ai_mesh';
+
+function getToolFamily(slug: string): ToolFamily {
+  if (slug === 'png-to-stl' || slug === 'image-to-stl' || slug === 'text-to-stl') {
+    return 'ai_mesh';
+  }
+  if (
+    slug.includes('glb') ||
+    slug.includes('obj') ||
+    slug.includes('fbx') ||
+    slug.includes('ply')
+  ) {
+    return 'asset_3d';
+  }
+  if (
+    slug.includes('stl') ||
+    slug.includes('3mf') ||
+    slug.includes('gcode')
+  ) {
+    return 'print_mesh';
+  }
+  return 'cad_brep';
+}
+
+const FAMILY_META: Record<
+  ToolFamily,
+  {
+    workflowsTitle: string;
+    workflowsDesc: string;
+    tools: string[];
+    troubleshooting: Array<{ title: string; body: string }>;
+    tableHeaders: [string, string, string, string];
+    tableRows: Array<[string, string, string, string]>;
+  }
+> = {
+  cad_brep: {
+    workflowsTitle: 'Compatible CAD & Engineering Suites',
+    workflowsDesc: 'Native ISO 10303 STEP and IGES assemblies exported from major MCAD tools open locally:',
+    tools: [
+      'SolidWorks (AP214 / AP242)',
+      'Autodesk Fusion 360',
+      'Autodesk Inventor',
+      'PTC Creo',
+      'Siemens NX',
+      'CATIA V5/V6',
+      'Onshape',
+      'FreeCAD',
+      'Rhino 3D',
+      'Mastercam',
+    ],
+    troubleshooting: [
+      {
+        title: 'Assembly shows only gray surfaces:',
+        body: 'Re-export from your CAD suite using STEP AP214 or AP242 instead of AP203 so face colors and sub-assembly layers are preserved.',
+      },
+      {
+        title: 'Large assembly loads slowly:',
+        body: 'Files over 50 MB tessellate in an isolated Web Worker without freezing the UI; hide outer enclosures in the Part Tree once loaded.',
+      },
+    ],
+    tableHeaders: ['Feature', 'STEP / STP (ISO 10303)', 'IGES (.igs / .iges)', 'STL (Mesh Export)'],
+    tableRows: [
+      ['Geometry Kernel', 'Exact B-Rep NURBS Solids', 'Legacy NURBS Surfaces', 'Triangle Facet Mesh'],
+      ['Best Use Case', 'CNC Machining, Tooling, CAD Exchange', 'Surface Data & Legacy CAM', '3D Printing Slicers'],
+      ['Assembly Tree & Units', 'Yes (AP214 / AP242 mm/inch)', 'Surface Layers Only', 'No Native Units or Hierarchy'],
+    ],
+  },
+  print_mesh: {
+    workflowsTitle: 'Compatible 3D Slicers & Mesh Workflows',
+    workflowsDesc: 'Verify manifold scale, layer paths, and triangle budgets before sending parts to your printer:',
+    tools: [
+      'Bambu Studio',
+      'PrusaSlicer',
+      'UltiMaker Cura',
+      'OrcaSlicer',
+      'Chitubox (SLA/Resin)',
+      'Lychee Slicer',
+      'Meshmixer',
+      'FreeCAD',
+    ],
+    troubleshooting: [
+      {
+        title: 'Model appears 1000x too small or too large in slicer:',
+        body: 'Binary STL does not store unit metadata (mm vs. inches). Check the bounding box in mm here first, or scale by 2540% if exported in inches.',
+      },
+      {
+        title: 'Non-manifold edges or flipped normals warning:',
+        body: 'Toggle Wireframe mode to spot holes or self-intersecting shells, then export a clean binary STL or 3MF container.',
+      },
+    ],
+    tableHeaders: ['Feature', 'STL (Binary / ASCII)', '3MF (3D Manufacturing)', 'G-Code (.gcode)'],
+    tableRows: [
+      ['Data Stored', 'Uncompressed Triangle Soup', 'Compressed XML + Mesh + Units', 'Printer Toolpath & Extrusion'],
+      ['Unit & Color Support', 'None (Assumes mm in Slicers)', 'Native Units, Colors & Profiles', 'Machine-Specific Coordinates'],
+      ['Recommended Role', 'Universal Mesh Exchange', 'Modern Multi-Color Slicing', 'Final Layer Inspection'],
+    ],
+  },
+  asset_3d: {
+    workflowsTitle: 'Compatible 3D Engines, DCC & Web Platforms',
+    workflowsDesc: 'Inspect polygon counts, bounding dimensions, and mesh orientation across creative and AR pipelines:',
+    tools: [
+      'Blender (4.x)',
+      'Unreal Engine 5',
+      'Unity',
+      'Three.js / WebGL',
+      'Autodesk Maya',
+      'Cinema 4D',
+      'ZBrush',
+      'Shopify 3D / AR Quick Look',
+    ],
+    troubleshooting: [
+      {
+        title: 'Model appears rotated 90 degrees or scaled up:',
+        body: 'CAD tools typically use Z-up in millimeters while WebGL/GLB uses Y-up in meters. Check the bounding box dimensions before importing into Blender or Three.js.',
+      },
+      {
+        title: 'Missing textures in OBJ or FBX:',
+        body: 'External image maps referenced via .mtl or relative paths stay on disk; GLB packs PBR materials and textures into one portable binary file.',
+      },
+    ],
+    tableHeaders: ['Feature', 'GLB (Binary glTF 2.0)', 'OBJ (Wavefront)', 'FBX (Autodesk)'],
+    tableRows: [
+      ['Material & Textures', 'Embedded PBR (Metallic/Roughness)', 'Separate .MTL + Texture Files', 'Embedded or Linked Materials'],
+      ['Best Use Case', 'Web 3D, AR, Shopify, Three.js', 'Static Mesh Exchange & 3D Print', 'Game Animation & Rigging'],
+      ['Browser Performance', 'Fastest GPU Binary Upload', 'Plain-Text Parsing Overhead', 'Requires JS/Wasm Parser'],
+    ],
+  },
+  ai_mesh: {
+    workflowsTitle: 'Compatible AI 3D & Print Finishing Tools',
+    workflowsDesc: 'Take your AI-reconstructed or text-generated 3D meshes straight into inspection and slicing:',
+    tools: [
+      'ViewStep3D Image-to-3D AI',
+      'ViewStep3D Parametric CAD AI',
+      'Bambu Studio',
+      'PrusaSlicer',
+      'UltiMaker Cura',
+      'Blender Sculpting',
+      'PCBWay / Rapid Prototyping',
+    ],
+    troubleshooting: [
+      {
+        title: 'AI mesh needs scaling before 3D printing:',
+        body: 'Neural 3D models are normalized to unit space. Always drop the output into our local STL Inspector to verify target width/height in millimeters.',
+      },
+      {
+        title: 'Flat logos vs. organic figurines:',
+        body: 'For crisp 2D badges or logos, try our local SVG to STL Extruder for razor-sharp edges; use Neural Image-to-3D for sculpted characters and organic objects.',
+      },
+    ],
+    tableHeaders: ['Workflow', 'Image-to-3D AI', 'Parametric CAD AI', 'Local SVG / Lithophane'],
+    tableRows: [
+      ['Best Input', 'Photos, Sketches, Figurines', 'Millimeter Bracket Descriptions', 'Vector .SVG or Backlit Photos'],
+      ['Precision', 'Visual / Artistic Mesh', 'Exact Slider Dimensions (mm)', 'Exact Vector or Depth Map'],
+      ['Processing Mode', 'Cloud Neural GPU', 'LLM Spec + Local Three.js', '100% Free Browser Local'],
+    ],
+  },
+};
 
 export default async function ToolPage({
   params,
@@ -84,6 +241,8 @@ export default async function ToolPage({
   const tool = localizeTool(rawTool, locale);
 
   const dict = getDictionary(locale);
+  const family = getToolFamily(tool.slug);
+  const meta = FAMILY_META[family];
 
   const schemas = [
     {
@@ -185,7 +344,7 @@ export default async function ToolPage({
       )}
 
       <section className="mt-8">
-        <ModelViewer
+        <LazyModelViewer
           locale={locale}
           dict={dict}
           acceptFormats={tool.acceptFormats}
@@ -226,29 +385,16 @@ export default async function ToolPage({
         </div>
       </section>
 
-      {/* CAD Software Compatibility & Troubleshooting (E-E-A-T Booster) */}
+      {/* Workflow Compatibility & Troubleshooting (Format-Specific E-E-A-T) */}
       <section className="mt-14 grid gap-8 md:grid-cols-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
             <Wrench className="h-5 w-5 text-indigo-600" />
-            Compatible CAD &amp; Slicer Workflows
+            {meta.workflowsTitle}
           </h2>
-          <p className="mt-2 text-sm text-slate-600">
-            Files exported from major engineering suites load directly without plugins:
-          </p>
+          <p className="mt-2 text-sm text-slate-600">{meta.workflowsDesc}</p>
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
-            {[
-              'SolidWorks (AP214/AP242)',
-              'Autodesk Fusion 360',
-              'Autodesk Inventor',
-              'PTC Creo',
-              'Siemens NX',
-              'CATIA V5/V6',
-              'FreeCAD',
-              'Onshape',
-              'Rhino 3D',
-              'Bambu Studio / PrusaSlicer',
-            ].map((sw) => (
+            {meta.tools.map((sw) => (
               <span
                 key={sw}
                 className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-700"
@@ -262,22 +408,19 @@ export default async function ToolPage({
         <div className="rounded-2xl border border-slate-200 bg-white p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
             <AlertTriangle className="h-5 w-5 text-amber-600" />
-            Common CAD Import Troubleshooting
+            Common Troubleshooting
           </h2>
           <ul className="mt-3 space-y-2.5 text-sm text-slate-700">
-            <li>
-              <strong className="text-slate-900">Model looks tiny or huge in slicer:</strong>{' '}
-              STL has no unit metadata. Always verify dimensions in millimeters (mm) in the Inspector panel before exporting.
-            </li>
-            <li>
-              <strong className="text-slate-900">Assembly shows only gray:</strong>{' '}
-              Re-export from your CAD software using <code className="text-indigo-700">STEP AP214</code> or <code className="text-indigo-700">AP242</code> instead of AP203 to retain part colors.
-            </li>
+            {meta.troubleshooting.map((item) => (
+              <li key={item.title}>
+                <strong className="text-slate-900">{item.title}</strong> {item.body}
+              </li>
+            ))}
           </ul>
         </div>
       </section>
 
-      {/* Structured Comparison Table (GEO / AI SEO friendly) */}
+      {/* Structured Comparison Table (Format-Specific GEO / AI SEO) */}
       <section className="mt-14">
         <h2 className="text-xl font-bold text-slate-900">
           {dict.sections.compareTitle}
@@ -286,31 +429,22 @@ export default async function ToolPage({
           <table className="w-full text-left text-sm">
             <thead className="bg-white text-xs uppercase text-slate-600">
               <tr>
-                <th className="px-4 py-3">Feature</th>
-                <th className="px-4 py-3">STEP / STP (ISO 10303)</th>
-                <th className="px-4 py-3">STL (Mesh)</th>
-                <th className="px-4 py-3">GLB (glTF 2.0)</th>
+                {meta.tableHeaders.map((hdr) => (
+                  <th key={hdr} className="px-4 py-3">
+                    {hdr}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 bg-slate-50 text-slate-700">
-              <tr>
-                <td className="px-4 py-3 font-medium text-slate-900">Geometry Type</td>
-                <td className="px-4 py-3">Exact B-Rep NURBS Solids</td>
-                <td className="px-4 py-3">Triangle Surface Mesh</td>
-                <td className="px-4 py-3">Triangle Mesh + PBR</td>
-              </tr>
-              <tr>
-                <td className="px-4 py-3 font-medium text-slate-900">Best Use Case</td>
-                <td className="px-4 py-3">CNC, CAD Exchange, Tooling</td>
-                <td className="px-4 py-3">3D Printing Slicers</td>
-                <td className="px-4 py-3">Web, AR, E-Commerce</td>
-              </tr>
-              <tr>
-                <td className="px-4 py-3 font-medium text-slate-900">Colors &amp; Units</td>
-                <td className="px-4 py-3">Yes (AP214 / AP242)</td>
-                <td className="px-4 py-3">No native units/color</td>
-                <td className="px-4 py-3">Full PBR Materials</td>
-              </tr>
+              {meta.tableRows.map((row) => (
+                <tr key={row[0]}>
+                  <td className="px-4 py-3 font-medium text-slate-900">{row[0]}</td>
+                  <td className="px-4 py-3">{row[1]}</td>
+                  <td className="px-4 py-3">{row[2]}</td>
+                  <td className="px-4 py-3">{row[3]}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

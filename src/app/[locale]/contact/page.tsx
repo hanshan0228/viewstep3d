@@ -2,7 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AlertTriangle, Mail, MessageSquare, ShieldCheck } from 'lucide-react';
-import { SITE_NAME, absoluteLocaleUrl, localePath, type Locale } from '@/config/site';
+import { SITE_NAME, buildEnglishOnlyMetadata, localePath, type Locale } from '@/config/site';
 
 export async function generateMetadata({
   params,
@@ -10,12 +10,12 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = (await params) as { locale: Locale };
-  return {
-    title: `Contact, Support & Abuse Reporting | ${SITE_NAME}`,
-    description:
-      'Contact ViewStep3D for billing support, enterprise API access, abuse reports, or likeness and copyright takedown requests.',
-    alternates: { canonical: absoluteLocaleUrl(locale, '/contact') },
-  };
+  return buildEnglishOnlyMetadata(
+    locale,
+    '/contact',
+    `Contact, Support & Abuse Reporting | ${SITE_NAME}`,
+    'Contact ViewStep3D for billing support, enterprise API access, abuse reports, or likeness and copyright takedown requests.'
+  );
 }
 
 export default async function ContactPage({

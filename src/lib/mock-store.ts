@@ -1,7 +1,7 @@
 export interface MockJob {
   id: string;
   userId: string;
-  jobType: 'image_to_3d' | 'ai_render';
+  jobType: 'image_to_3d' | 'ai_render' | 'cad_ai';
   provider: string;
   status: 'pending' | 'processing' | 'completed' | 'failed';
   prompt?: string;

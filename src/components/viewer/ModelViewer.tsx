@@ -28,6 +28,7 @@ import {
   Link2,
 } from 'lucide-react';
 import type { Dictionary } from '@/config/i18n';
+import { fetchPublicConfig, trackEvent } from '@/lib/analytics';
 import { localePath, type Locale } from '@/config/site';
 import { PostDownloadModal } from '@/components/billing/PostDownloadModal';
 
@@ -148,12 +149,9 @@ export function ModelViewer({
   const [quoteUrl, setQuoteUrl] = useState<string>('https://www.pcbway.com/rapid-prototyping/');
 
   useEffect(() => {
-    fetch('/api/config/public')
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.affiliateQuoteUrl) setQuoteUrl(d.affiliateQuoteUrl);
-      })
-      .catch(() => {});
+    fetchPublicConfig().then((d) => {
+      if (d.affiliateQuoteUrl) setQuoteUrl(d.affiliateQuoteUrl);
+    });
   }, []);
 
   useEffect(() => {
@@ -214,6 +212,9 @@ export function ModelViewer({
       renderer.setSize(container.clientWidth, container.clientHeight);
     };
     window.addEventListener('resize', onResize);
+
+    // Preload a sample engineering assembly so first-time visitors can orbit & measure immediately
+    loadSampleCadPart();
 
     return () => {
       cancelAnimationFrame(rafId);
@@ -497,6 +498,7 @@ export function ModelViewer({
       } else {
         throw new Error(`Unsupported file extension: .${ext}`);
       }
+      trackEvent('cad_file_loaded', { format: ext });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load 3D file');
     } finally {
@@ -551,6 +553,8 @@ export function ModelViewer({
     a.click();
     URL.revokeObjectURL(url);
     setDownloadedFile(name);
+    const outExt = name.split('.').pop()?.toLowerCase() || 'unknown';
+    trackEvent('cad_exported', { format: outExt });
   }
 
   function togglePartVisibility(uuid: string) {
@@ -892,6 +896,7 @@ export function ModelViewer({
               href={quoteUrl}
               target="_blank"
               rel="sponsored noopener noreferrer"
+              onClick={() => trackEvent('affiliate_quote_click', { location: 'viewer_sidebar' })}
               className="mt-1.5 flex w-full items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
             >
               Order CNC / 3D Print Quote →

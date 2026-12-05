@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { SITE_NAME, absoluteLocaleUrl, type Locale } from '@/config/site';
+import { SITE_NAME, buildEnglishOnlyMetadata, type Locale } from '@/config/site';
 
 export async function generateMetadata({
   params,
@@ -8,11 +8,12 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = (await params) as { locale: Locale };
-  return {
-    title: `Refund Policy | ${SITE_NAME}`,
-    description: 'Refund and cancellation policy for ViewStep3D subscriptions and credit packs.',
-    alternates: { canonical: absoluteLocaleUrl(locale, '/legal/refund-policy') },
-  };
+  return buildEnglishOnlyMetadata(
+    locale,
+    '/legal/refund-policy',
+    `Refund Policy | ${SITE_NAME}`,
+    'Refund and cancellation policy for ViewStep3D subscriptions and credit packs.'
+  );
 }
 
 export default function RefundPolicyPage() {

@@ -732,27 +732,33 @@ export const TOOLS: ToolConfig[] = [
   },
   {
     slug: 'stl-to-step',
-    mode: 'converter',
+    mode: 'viewer',
     acceptFormats: ['.stl', '.step', '.stp'],
-    defaultExport: 'glb',
-    title: 'STL to STEP File Converter Guide & Online Inspector | ViewStep3D',
+    defaultExport: 'obj',
+    title: 'STL to STEP Guide & Mesh Prep Inspector Online | ViewStep3D',
     description:
-      'Inspect .stl meshes in mm, prepare clean topology for STEP conversion, and export GLB/OBJ/STL locally in your browser.',
-    h1: 'STL to STEP & CAD Mesh Converter',
+      'Inspect .stl mesh triangle count and manifold scale in mm before converting STL to solid STEP (.stp) in FreeCAD or Fusion 360.',
+    h1: 'STL to STEP Mesh Inspector & Conversion Prep',
     subtitle:
-      'Verify STL mesh integrity, inspect dimensions in mm, and convert meshes locally for SolidWorks, Fusion 360, and FreeCAD workflows.',
-    keywords: ['stl to step', 'stl to step file converter', 'convert stl to step'],
+      'Triangle meshes cannot become parametric B-Rep STEP solids in one click without facet simplification. Inspect mesh density in mm locally and prepare clean geometry for FreeCAD or Fusion 360.',
+    keywords: ['stl to step', 'stl to step guide', 'prepare stl for step conversion'],
     howToSteps: [
-      'Drop your .stl file to verify mesh closure and dimensions in mm.',
-      'Check triangle count and toggle Wireframe to inspect facet density.',
-      'Export clean binary STL/OBJ/GLB for downstream CAD import.',
+      'Drop your .stl file above to check triangle count and bounding-box dimensions in millimeters.',
+      'Toggle Wireframe to confirm whether the mesh is clean enough (< 20,000 triangles) for B-Rep sewing.',
+      'Export a verified binary STL/OBJ for FreeCAD (Create shape from mesh -> Convert to solid) or Fusion 360 Convert Mesh, then save as .STEP.',
     ],
     technicalHighlights: [
-      'Instant client-side mesh inspection and triangle count check.',
-      'Helps prevent heavy-mesh crashes before importing into SolidWorks or Fusion 360.',
-      'Zero cloud uploads.',
+      'Honest engineering workflow: prevents solid-kernel crashes from ultra-dense STL meshes.',
+      '100% local WebAssembly inspection with zero server uploads.',
+      'Also supports opening your final .step / .stp file to verify dimensions and part hierarchy.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Can a browser tool convert an STL mesh directly into a smooth NURBS STEP file?',
+        a: 'Purely automated STL-to-STEP conversion produces heavy faceted solids with thousands of triangular B-Rep faces. For true parametric cylinders and fillets, decimate or verify the mesh here first, then run Convert Mesh (Prismatic/Faceted) in Fusion 360 or Shape from Mesh in FreeCAD.',
+      },
+      ...COMMON_CAD_FAQS.slice(0, 3),
+    ],
     relatedSlugs: ['step-to-stl', 'stl-repair', 'stl-viewer'],
   },
   {

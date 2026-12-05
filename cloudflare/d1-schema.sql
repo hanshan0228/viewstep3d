@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS ai_jobs (
 CREATE INDEX IF NOT EXISTS idx_ai_jobs_user ON ai_jobs(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ledger_user ON credit_ledger(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_orders_user ON payment_orders(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions(user_id, status, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS app_config (
   key TEXT PRIMARY KEY,

@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Sparkles, Upload, Download, Loader2 } from 'lucide-react';
 import { DownloadGateModal } from '@/components/billing/DownloadGateModal';
 import { LOCALES, localePath, type Locale } from '@/config/site';
+import { uploadReferenceAsset } from '@/lib/upload';
 
 export default function ImageTo3DPage() {
   const params = useParams<{ locale?: string }>();
@@ -18,6 +19,7 @@ export default function ImageTo3DPage() {
     : 'en';
   const previewMountRef = useRef<HTMLDivElement | null>(null);
   const [previewImg, setPreviewImg] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [prompt, setPrompt] = useState('Watertight mechanical bracket for 3D printing');
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [credits, setCredits] = useState<number>(20);
@@ -136,13 +138,27 @@ export default function ImageTo3DPage() {
     setError(null);
     setStatus('processing');
     try {
+      let inputUrl: string | undefined;
+      let inputR2Key: string | undefined;
+
+      if (selectedFile) {
+        const uploaded = await uploadReferenceAsset(selectedFile, selectedFile.name || 'image.png');
+        if (uploaded.unauthorized) {
+          window.location.href = localePath(locale, '/login');
+          return;
+        }
+        inputUrl = uploaded.inputUrl;
+        inputR2Key = uploaded.inputR2Key;
+      }
+
       const res = await fetch('/api/ai/create-job', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           jobType: 'image_to_3d',
           prompt,
-          inputUrl: previewImg || 'sample-image',
+          inputUrl,
+          inputR2Key,
           rightsConfirmed,
           locale,
         }),
@@ -235,7 +251,10 @@ export default function ImageTo3DPage() {
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) setPreviewImg(URL.createObjectURL(f));
+                if (f) {
+                  setSelectedFile(f);
+                  setPreviewImg(URL.createObjectURL(f));
+                }
               }}
             />
           </label>
@@ -295,6 +314,11 @@ export default function ImageTo3DPage() {
             )}
           </button>
 
+          <p className="text-[11px] text-slate-500">
+            20 free signup credits cover 360° interactive web previews. Downloading high-resolution
+            STL/GLB print files requires Starter Pack ($4.9 one-time) or Pro.
+          </p>
+
           {error && <p className="text-xs text-red-600">{error}</p>}
         </div>
 
@@ -337,9 +361,43 @@ export default function ImageTo3DPage() {
         onClose={() => setGateOpen(false)}
         onUnlocked={() => {
           setPlan('pro');
-          setCredits((c) => c + 300);
+          setCredits((c) => c + 500);
         }}
       />
+
+      {/* SEO & Engineering Guidance */}
+      <section className="mt-14 space-y-8 border-t border-slate-200 pt-10">
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 className="text-lg font-bold text-slate-900">
+              How to Convert a 2D Photo or Logo into a 3D-Printable STL
+            </h2>
+            <ol className="mt-3 space-y-2 text-sm text-slate-700">
+              <li>1. Upload a clear front-facing PNG or JPG image with even lighting and clean edges.</li>
+              <li>2. Describe thickness, base support, or watertight print requirements in the guidance prompt.</li>
+              <li>3. Inspect the reconstructed 3D mesh in the interactive WebGL viewport before exporting to STL or GLB.</li>
+              <li>4. Verify millimeter scale inside our free STL Viewer or 3D Print Cost Calculator before slicing.</li>
+            </ol>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 className="text-lg font-bold text-slate-900">
+              AI Image-to-3D vs. Lithophane vs. SVG Extrusion
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-slate-600">
+              Neural Image-to-3D is ideal for sculpted figurines, tabletop props, and organic shapes.
+              For backlit family photos, use our local{' '}
+              <Link href={localePath(locale, '/lithophane-maker')} className="font-medium text-indigo-600 underline">
+                Lithophane Maker
+              </Link>{' '}
+              for zero-cost instant STL output. For crisp flat logos, badges, or keychains, use our{' '}
+              <Link href={localePath(locale, '/svg-to-stl')} className="font-medium text-indigo-600 underline">
+                SVG to STL Extruder
+              </Link>
+              .
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

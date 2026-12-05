@@ -65,6 +65,11 @@ export default function DashboardPage() {
       const res = await fetch('/api/auth/me');
       const json = (await res.json()) as MePayload;
       setData(json);
+      if (json.user) {
+        try {
+          sessionStorage.removeItem('vs_auth_state');
+        } catch {}
+      }
       if (json.user?.name) setNameInput(json.user.name);
     } finally {
       setLoading(false);
@@ -106,6 +111,9 @@ export default function DashboardPage() {
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
+    try {
+      sessionStorage.setItem('vs_auth_state', 'anon');
+    } catch {}
     window.location.href = '/login';
   }
 
@@ -224,7 +232,7 @@ export default function DashboardPage() {
             </div>
           ) : (
             <p className="mt-2 text-xs text-slate-600">
-              Upgrade to Pro ($14.9/mo) for 300 monthly credits and 4K watermark-free exports.
+              Upgrade to Pro ($14.9/mo) for 500 monthly credits and 4K watermark-free exports.
             </p>
           )}
         </div>

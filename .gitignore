@@ -4,6 +4,7 @@ node_modules/
 # Next.js / OpenNext / Cloudflare build outputs
 .next/
 .open-next/
+dist-cf/
 .wrangler/
 out/
 
@@ -18,3 +19,4 @@ out/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+tsconfig.tsbuildinfo

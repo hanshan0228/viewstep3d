@@ -3,6 +3,8 @@ import { SITE_NAME, SITE_URL } from '@/config/site';
 import { TOOLS } from '@/config/tools';
 import { BLOG_POSTS } from '@/config/blog';
 
+export const dynamic = 'force-static';
+
 // Full GEO (Generative Engine Optimization) knowledge dump for AI search engines
 export async function GET() {
   const lines = [

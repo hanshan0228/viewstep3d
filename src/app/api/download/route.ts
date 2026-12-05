@@ -4,6 +4,20 @@ import { db } from '@/lib/db';
 import { createPresignedDownloadUrl, isR2Configured } from '@/lib/r2';
 
 export async function GET(req: NextRequest) {
+  if (req.nextUrl.searchParams.get('demoRender') === '1') {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="400" cy="280" r="130" fill="#334155" stroke="#818cf8" stroke-width="4"/>
+  <circle cx="400" cy="280" r="55" fill="#0f172a" stroke="#94a3b8" stroke-width="3"/>
+  <text x="400" y="485" text-anchor="middle" fill="#cbd5e1" font-family="sans-serif" font-size="22">ViewStep3D Demo Studio Render (Configure OpenAI/Replicate in /admin)</text>
+</svg>`;
+    return new NextResponse(svg, {
+      status: 200,
+      headers: { 'Content-Type': 'image/svg+xml' },
+    });
+  }
+
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -31,12 +45,35 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  const ext = job.jobType === 'ai_render' ? 'png' : 'stl';
+  const filename = `viewstep3d-${job.id}.${ext}`;
+
   if (isR2Configured() && job.outputR2Key) {
-    const signedUrl = await createPresignedDownloadUrl(
-      job.outputR2Key,
-      `viewstep3d-.${job.jobType === 'ai_render' ? 'png' : 'stl'}`
-    );
+    const signedUrl = await createPresignedDownloadUrl(job.outputR2Key, filename);
     return NextResponse.redirect(signedUrl);
+  }
+
+  if (job.previewUrl && (job.previewUrl.startsWith('http') || job.previewUrl.startsWith('data:'))) {
+    const remoteRes = await fetch(job.previewUrl);
+    if (remoteRes.ok) {
+      const contentType =
+        remoteRes.headers.get('content-type') ||
+        (job.jobType === 'ai_render' ? 'image/png' : 'application/octet-stream');
+      return new NextResponse(remoteRes.body, {
+        status: 200,
+        headers: {
+          'Content-Type': contentType,
+          'Content-Disposition': `attachment; filename="${filename}"`,
+        },
+      });
+    }
+  }
+
+  if (job.jobType === 'ai_render') {
+    return NextResponse.json(
+      { error: 'Rendered image is not available for download yet.' },
+      { status: 404 }
+    );
   }
 
   const demoStl = [
@@ -55,7 +92,7 @@ export async function GET(req: NextRequest) {
     status: 200,
     headers: {
       'Content-Type': 'application/sla',
-      'Content-Disposition': `attachment; filename="viewstep3d-.stl"`,
+      'Content-Disposition': `attachment; filename="${filename}"`,
     },
   });
 }

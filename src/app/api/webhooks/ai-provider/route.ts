@@ -1,38 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { db } from '@/lib/db';
-import { isR2Configured } from '@/lib/r2';
-
-async function mirrorRemoteOutputToR2(remoteUrl: string, key: string) {
-  if (!isR2Configured() || !remoteUrl.startsWith('http')) return null;
-  const resp = await fetch(remoteUrl);
-  if (!resp.ok) return null;
-  const buf = Buffer.from(await resp.arrayBuffer());
-  const client = new S3Client({
-    region: 'auto',
-    endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-    credentials: {
-      accessKeyId: process.env.R2_ACCESS_KEY_ID!,
-      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
-    },
-  });
-  await client.send(
-    new PutObjectCommand({
-      Bucket: process.env.R2_BUCKET_NAME!,
-      Key: key,
-      Body: buf,
-      ContentType: resp.headers.get('content-type') || 'application/octet-stream',
-    })
-  );
-  return key;
-}
+import { mirrorOutputToR2 } from '@/lib/r2';
 
 export async function POST(req: NextRequest) {
   try {
     const secret = req.headers.get('x-webhook-secret');
     if (
       process.env.AI_WEBHOOK_SECRET &&
-      secret &&
       secret !== process.env.AI_WEBHOOK_SECRET
     ) {
       return NextResponse.json({ error: 'Invalid secret' }, { status: 401 });
@@ -51,7 +25,7 @@ export async function POST(req: NextRequest) {
 
     if (status === 'completed' && previewUrl && !outputR2Key) {
       const ext = job.jobType === 'ai_render' ? 'png' : 'glb';
-      const mirrored = await mirrorRemoteOutputToR2(previewUrl, `outputs/${jobId}.${ext}`);
+      const mirrored = await mirrorOutputToR2(previewUrl, `outputs/${jobId}.${ext}`).catch(() => null);
       if (mirrored) outputR2Key = mirrored;
     }
 

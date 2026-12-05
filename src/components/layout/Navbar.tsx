@@ -22,13 +22,19 @@ export function Navbar({ locale, dict }: NavbarProps) {
   } | null>(null);
 
   useEffect(() => {
-    fetch('/api/auth/me')
+    const hasHint = document.cookie
+      .split(';')
+      .some((part) => part.trim().startsWith('vs_logged_in=1'));
+    if (!hasHint) return;
+    fetch('/api/auth/me?lite=1')
       .then((r) => r.json())
       .then((d) => {
-        if (d?.user) setUserState(d.user);
+        if (d?.user) {
+          setUserState(d.user);
+        }
       })
       .catch(() => {});
-  }, [pathname]);
+  }, []);
 
   const strippedPath =
     pathname.replace(new RegExp(`^/(${LOCALES.join('|')})(?=/|$)`), '') || '/';

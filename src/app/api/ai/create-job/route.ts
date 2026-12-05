@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { DEFAULT_AI_RENDER_PROMPT, dispatchAiJob } from '@/lib/ai-provider';
 import { checkRateLimit } from '@/lib/security';
 import { screenPromptOrReject } from '@/lib/waffo';
+import { mirrorOutputToR2 } from '@/lib/r2';
 import { SITE_URL } from '@/config/site';
 
 export async function POST(req: NextRequest) {
@@ -62,38 +63,54 @@ export async function POST(req: NextRequest) {
       throw err;
     }
 
-    const dispatched = await dispatchAiJob({
-      jobId,
-      jobType,
-      inputUrl: body.inputUrl,
-      prompt,
-      webhookUrl: `${SITE_URL}/api/webhooks/ai-provider`,
-    });
+    let dispatched;
+    try {
+      dispatched = await dispatchAiJob({
+        jobId,
+        jobType,
+        inputUrl: body.inputUrl,
+        prompt,
+        webhookUrl: `${SITE_URL}/api/webhooks/ai-provider`,
+      });
 
-    const now = Date.now();
-    const initialStatus = dispatched.immediateStatus || 'processing';
-    await db.createJob({
-      id: jobId,
-      userId: user.id,
-      jobType,
-      provider: dispatched.provider,
-      providerJobId: dispatched.providerJobId,
-      status: initialStatus,
-      prompt,
-      costCredits,
-      inputR2Key,
-      previewUrl: dispatched.immediatePreviewUrl,
-      isUnlocked: user.plan === 'pro' || user.plan === 'studio',
-      createdAt: now,
-      updatedAt: now,
-    });
+      const now = Date.now();
+      const initialStatus = dispatched.immediateStatus || 'processing';
+      let outputR2Key: string | undefined;
+      if (initialStatus === 'completed' && dispatched.immediatePreviewUrl) {
+        const ext = jobType === 'ai_render' ? 'png' : 'glb';
+        outputR2Key =
+          (await mirrorOutputToR2(dispatched.immediatePreviewUrl, `outputs/${jobId}.${ext}`).catch(
+            () => null
+          )) || undefined;
+      }
 
-    return NextResponse.json({
-      jobId,
-      status: initialStatus,
-      remainingCredits,
-      provider: dispatched.provider,
-    });
+      await db.createJob({
+        id: jobId,
+        userId: user.id,
+        jobType,
+        provider: dispatched.provider,
+        providerJobId: dispatched.providerJobId,
+        status: initialStatus,
+        prompt,
+        costCredits,
+        inputR2Key,
+        previewUrl: dispatched.immediatePreviewUrl,
+        outputR2Key,
+        isUnlocked: user.plan === 'pro' || user.plan === 'studio',
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      return NextResponse.json({
+        jobId,
+        status: initialStatus,
+        remainingCredits,
+        provider: dispatched.provider,
+      });
+    } catch (jobErr) {
+      await db.refundCredits(user.id, costCredits, jobId).catch(() => {});
+      throw jobErr;
+    }
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to create AI job' },

@@ -381,6 +381,34 @@ export default function CadAiPage() {
           ))}
         </div>
       </section>
+
+      {/* SEO & Engineering Guide */}
+      <section className="mt-12 grid gap-6 border-t border-slate-200 pt-10 md:grid-cols-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <h2 className="text-lg font-bold text-slate-900">
+            How Millimeter Parametric CAD AI Works
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-600">
+            Unlike organic AI mesh generators that guess unscaled polygons, Parametric CAD AI translates your mechanical prompt into explicit geometric primitives and millimeter expressions. Every slider updates the Three.js CSG assembly in real time before exporting binary STL.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <h2 className="text-lg font-bold text-slate-900">
+            Best Use Cases &amp; Next Workflow Steps
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-600">
+            Ideal for rapid mounting brackets, stepper motor plates, pipe flanges, and simple enclosures. After exporting your STL, inspect manifold dimensions in our{' '}
+            <Link href={localePath(locale, '/stl-viewer')} className="font-medium text-indigo-600 underline">
+              STL Viewer
+            </Link>{' '}
+            or estimate filament cost in the{' '}
+            <Link href={localePath(locale, '/3d-print-calculator')} className="font-medium text-indigo-600 underline">
+              3D Print Calculator
+            </Link>
+            .
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

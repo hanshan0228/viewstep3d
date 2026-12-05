@@ -69,6 +69,51 @@ export async function dispatchAiJob(input: AiDispatchInput): Promise<AiDispatchR
 
   // 3. AI Studio Render via OpenAI / Compatible API configured in /admin
   if (input.jobType === 'ai_render' && cfg.openaiApiKey) {
+    const renderPrompt = input.prompt || DEFAULT_AI_RENDER_PROMPT;
+    const hasReferenceImage =
+      Boolean(input.inputUrl) &&
+      (input.inputUrl!.startsWith('http') || input.inputUrl!.startsWith('data:image/'));
+
+    if (hasReferenceImage) {
+      try {
+        const imgResp = await fetch(input.inputUrl!);
+        if (imgResp.ok) {
+          const imgBlob = await imgResp.blob();
+          const form = new FormData();
+          form.append('model', cfg.openaiImageModel);
+          form.append('prompt', renderPrompt);
+          form.append('size', '1024x1024');
+          form.append('image', imgBlob, 'viewport.png');
+
+          const editRes = await fetch(`${cfg.openaiBaseUrl}/images/edits`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${cfg.openaiApiKey}`,
+            },
+            body: form,
+          });
+          if (editRes.ok) {
+            const editData = (await editRes.json()) as { data?: Array<{ url?: string; b64_json?: string }> };
+            const outUrl =
+              editData?.data?.[0]?.url ||
+              (editData?.data?.[0]?.b64_json
+                ? `data:image/png;base64,${editData.data[0].b64_json}`
+                : undefined);
+            if (outUrl) {
+              return {
+                provider: 'openai',
+                providerJobId: `openai_${input.jobId}`,
+                immediateStatus: 'completed',
+                immediatePreviewUrl: outUrl,
+              };
+            }
+          }
+        }
+      } catch {
+        // Fallback to pure text-to-image generation when reference edit endpoint is unavailable
+      }
+    }
+
     const res = await fetch(`${cfg.openaiBaseUrl}/images/generations`, {
       method: 'POST',
       headers: {
@@ -77,13 +122,15 @@ export async function dispatchAiJob(input: AiDispatchInput): Promise<AiDispatchR
       },
       body: JSON.stringify({
         model: cfg.openaiImageModel,
-        prompt: input.prompt || DEFAULT_AI_RENDER_PROMPT,
+        prompt: renderPrompt,
         size: '1024x1024',
       }),
     });
     if (res.ok) {
-      const data = (await res.json()) as { data?: Array<{ url?: string }> };
-      const url = data?.data?.[0]?.url;
+      const data = (await res.json()) as { data?: Array<{ url?: string; b64_json?: string }> };
+      const url =
+        data?.data?.[0]?.url ||
+        (data?.data?.[0]?.b64_json ? `data:image/png;base64,${data.data[0].b64_json}` : undefined);
       if (url) {
         return {
           provider: 'openai',

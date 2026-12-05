@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import {
+  getAuthHintCookieConfig,
   getSessionCookieConfig,
   signSessionToken,
   verifyPassword,
@@ -13,7 +14,7 @@ export async function POST(req: NextRequest) {
     const cleanPass = String(password || '');
 
     const user = await db.getUserByEmail(cleanEmail);
-    if (!user || !verifyPassword(cleanPass, user.passwordHash)) {
+    if (!user || !(await verifyPassword(cleanPass, user.passwordHash))) {
       return NextResponse.json(
         { error: 'Invalid email or password' },
         { status: 401 }
@@ -32,7 +33,9 @@ export async function POST(req: NextRequest) {
         credits: effective.monthlyCredits + effective.topupCredits,
       },
     });
-    res.cookies.set(getSessionCookieConfig(token));
+    const isHttps = req.nextUrl.protocol === 'https:';
+    res.cookies.set(getSessionCookieConfig(token, isHttps));
+    res.cookies.set(getAuthHintCookieConfig(isHttps));
     return res;
   } catch (err) {
     return NextResponse.json(

@@ -348,6 +348,100 @@ export default function LithophaneMakerPage() {
         fileName="lithophane.stl"
         onClose={() => setDownloaded(false)}
       />
+
+      {/* SEO & 3D Printing Lithophane Guide */}
+      <section className="mt-16 space-y-10 border-t border-slate-200 pt-12">
+        <div className="grid gap-8 md:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 className="text-xl font-bold text-slate-900">
+              How to Make a 3D Printed Lithophane That Looks Sharp
+            </h2>
+            <ol className="mt-4 space-y-2.5 text-sm leading-relaxed text-slate-700">
+              <li>
+                <strong className="text-slate-900">1. Choose high-contrast photos:</strong>{' '}
+                Portraits and landscapes with distinct foreground/background separation produce dramatic depth under a backlight.
+              </li>
+              <li>
+                <strong className="text-slate-900">2. Tune Min &amp; Max Thickness:</strong>{' '}
+                Keep bright areas between 0.6–0.8 mm so warm LEDs shine through cleanly, and dark shadows at 2.8–3.2 mm to block light.
+              </li>
+              <li>
+                <strong className="text-slate-900">3. Slice standing vertically:</strong>{' '}
+                Never print a lithophane flat on the bed. Orient it upright along the Y-axis with 100% infill (or 999 walls) and 0.12 mm layer height.
+              </li>
+            </ol>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 className="text-xl font-bold text-slate-900">
+              Recommended Slicer Settings (Bambu Studio / PrusaSlicer / Cura)
+            </h2>
+            <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 uppercase text-slate-600">
+                  <tr>
+                    <th className="px-3 py-2">Parameter</th>
+                    <th className="px-3 py-2">Recommended Value</th>
+                    <th className="px-3 py-2">Why It Matters</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-slate-700">
+                  <tr>
+                    <td className="px-3 py-2 font-medium text-slate-900">Filament Color</td>
+                    <td className="px-3 py-2">Matte White / Ivory PLA</td>
+                    <td className="px-3 py-2">Neutral warm light diffusion</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 font-medium text-slate-900">Layer Height</td>
+                    <td className="px-3 py-2">0.10 – 0.12 mm</td>
+                    <td className="px-3 py-2">Maximizes vertical shading detail</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 font-medium text-slate-900">Infill / Walls</td>
+                    <td className="px-3 py-2">100% Rectilinear (or 6+ Walls)</td>
+                    <td className="px-3 py-2">Eliminates visible grid patterns</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 font-medium text-slate-900">Bed Adhesion</td>
+                    <td className="px-3 py-2">8–10 mm Outer Brim</td>
+                    <td className="px-3 py-2">Prevents tall thin prints tipping</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <h2 className="text-xl font-bold text-slate-900">Lithophane Maker FAQ</h2>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Are my personal photos uploaded to your server?
+              </h3>
+              <p className="mt-1 text-sm text-slate-600">
+                No. Pixel luminance sampling and 3D heightmap mesh generation run 100% locally in your browser using HTML5 Canvas and Three.js. Your images stay on your device.
+              </p>
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                How can I check dimensions or calculate filament cost before printing?
+              </h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Drop your exported `.stl` into our{' '}
+                <Link href={localePath(locale, '/stl-viewer')} className="font-medium text-indigo-600 underline">
+                  Free STL Viewer
+                </Link>{' '}
+                or upload it to the{' '}
+                <Link href={localePath(locale, '/3d-print-calculator')} className="font-medium text-indigo-600 underline">
+                  3D Print Cost Calculator
+                </Link>{' '}
+                to check exact gram weight and electricity cost.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

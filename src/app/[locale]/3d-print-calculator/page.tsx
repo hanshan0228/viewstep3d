@@ -251,6 +251,108 @@ export default function PrintCalculatorPage() {
           </div>
         </div>
       </div>
+
+      {/* SEO & 3D Printing Pricing Formula Guide */}
+      <section className="mt-16 space-y-10 border-t border-slate-200 pt-12">
+        <div className="grid gap-8 md:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 className="text-xl font-bold text-slate-900">
+              How 3D Printing Cost &amp; Filament Weight Are Calculated
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-slate-600">
+              Drop any `.stl` mesh above and our local Three.js geometry parser computes its closed volume in cubic centimeters (cm³) without uploading your client files. Weight is derived from material density (`Mass = Volume × Density`).
+            </p>
+            <ul className="mt-4 space-y-2 text-sm text-slate-700">
+              <li>
+                <strong className="text-slate-900">Material Cost:</strong>{' '}
+                `(Grams / 1000) × Spool Price ($/kg)` — always add 5–10% buffer in your markup for purge lines, brims, and failed prints.
+              </li>
+              <li>
+                <strong className="text-slate-900">Electricity &amp; Wear:</strong>{' '}
+                `(Watts / 1000) × Print Hours × $/kWh + $0.25/hr` covers heated bed power draw, nozzle wear, PEI sheets, and belt maintenance.
+              </li>
+              <li>
+                <strong className="text-slate-900">Customer Quote Formula:</strong>{' '}
+                For Etsy, Shopify, or local B2B prototyping, a 150%–300% markup leaves healthy margin after marketplace fees and packaging.
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 className="text-xl font-bold text-slate-900">
+              Filament &amp; Resin Density Reference Table
+            </h2>
+            <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 uppercase text-slate-600">
+                  <tr>
+                    <th className="px-3 py-2">Material</th>
+                    <th className="px-3 py-2">Density</th>
+                    <th className="px-3 py-2">Avg Spool Cost</th>
+                    <th className="px-3 py-2">Best Application</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-slate-700">
+                  <tr>
+                    <td className="px-3 py-2 font-medium text-slate-900">PLA / PLA+</td>
+                    <td className="px-3 py-2">1.24 g/cm³</td>
+                    <td className="px-3 py-2">$18 – $24 / kg</td>
+                    <td className="px-3 py-2">Prototypes, figurines, enclosures</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 font-medium text-slate-900">PETG</td>
+                    <td className="px-3 py-2">1.27 g/cm³</td>
+                    <td className="px-3 py-2">$20 – $26 / kg</td>
+                    <td className="px-3 py-2">Functional brackets, outdoor parts</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 font-medium text-slate-900">ABS / ASA</td>
+                    <td className="px-3 py-2">1.04 g/cm³</td>
+                    <td className="px-3 py-2">$22 – $30 / kg</td>
+                    <td className="px-3 py-2">Heat-resistant &amp; UV automotive parts</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 font-medium text-slate-900">TPU (95A)</td>
+                    <td className="px-3 py-2">1.21 g/cm³</td>
+                    <td className="px-3 py-2">$28 – $38 / kg</td>
+                    <td className="px-3 py-2">Flexible gaskets, bumpers, grippers</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <h2 className="text-xl font-bold text-slate-900">3D Print Pricing FAQ</h2>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Does the STL auto-volume calculation account for sparse infill?
+              </h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Uploading an `.stl` reads the exact 100% solid shell volume. Because typical FDM prints use 15%–25% infill with 2–3 perimeters, actual filament weight is usually 35%–55% of solid weight—compare with your slicer estimate or check raw dimensions in our{' '}
+                <Link href="/stl-viewer" className="font-medium text-indigo-600 underline">
+                  Online STL Viewer
+                </Link>
+                .
+              </p>
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                How can I quote STEP files instead of STL?
+              </h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Drop your `.step` or `.stp` assembly into our{' '}
+                <Link href="/step-to-stl" className="font-medium text-indigo-600 underline">
+                  STEP to STL Converter
+                </Link>{' '}
+                to inspect exact millimeter bounding boxes, convert to binary STL locally, and estimate material weight here.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

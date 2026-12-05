@@ -6,7 +6,12 @@ import {
   createPayPalSubscription,
   ensurePayPalSubscriptionPlans,
 } from '@/lib/paypal';
-import { createWaffoClient, getWaffoProductId, isWaffoConfigured } from '@/lib/waffo';
+import {
+  createWaffoClient,
+  ensureWaffoStudioProduct,
+  getWaffoProductId,
+  isWaffoConfigured,
+} from '@/lib/waffo';
 
 const PLAN_PRICES_CENTS: Record<Exclude<PlanType, 'free'>, number> = {
   starter: 490,
@@ -46,7 +51,14 @@ export async function POST(req: NextRequest) {
   // 1. Priority: Waffo Pancake Checkout (MoR - 480+ payment methods)
   if (isWaffoConfigured(cfg, plan)) {
     const waffo = createWaffoClient(cfg);
-    const productId = getWaffoProductId(cfg, plan);
+    let productId = getWaffoProductId(cfg, plan);
+    if (plan === 'studio' && (!productId || productId === cfg.waffoProProductId)) {
+      const provisioned = await ensureWaffoStudioProduct(cfg);
+      productId = provisioned.studioProductId;
+      if (provisioned.changed) {
+        await db.updateConfig({ waffoStudioProductId: productId });
+      }
+    }
     const session = await waffo.checkout.createSession(
       {
         productId,

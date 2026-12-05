@@ -57,7 +57,7 @@ export interface CreditLedgerRecord {
 export interface AiJobRecord {
   id: string;
   userId: string;
-  jobType: 'image_to_3d' | 'ai_render';
+  jobType: 'image_to_3d' | 'ai_render' | 'cad_ai';
   provider: string;
   providerJobId?: string;
   status: 'pending' | 'processing' | 'completed' | 'failed';
@@ -93,13 +93,14 @@ export interface AppConfig {
   waffoStudioProductId: string;
   waffoWebhookPublicKey: string;
   affiliateQuoteUrl: string;
+  gaMeasurementId: string;
 }
 
 interface D1Prepared {
   bind(...values: unknown[]): D1Prepared;
   first<T = Record<string, unknown>>(): Promise<T | null>;
   all<T = Record<string, unknown>>(): Promise<{ results?: T[] }>;
-  run(): Promise<unknown>;
+  run(): Promise<{ meta?: { changes?: number } }>;
 }
 
 interface D1Binding {
@@ -353,6 +354,43 @@ export const db = {
     return newBalance;
   },
 
+  async refundCredits(userId: string, amount: number, refId?: string): Promise<number> {
+    const user = await this.getUserById(userId);
+    if (!user) throw new Error('USER_NOT_FOUND');
+
+    const bucket: 'monthly' | 'topup' =
+      user.plan === 'pro' || user.plan === 'studio' ? 'monthly' : 'topup';
+    const monthly = bucket === 'monthly' ? user.monthlyCredits + amount : user.monthlyCredits;
+    const topup = bucket === 'topup' ? user.topupCredits + amount : user.topupCredits;
+    const newBalance = monthly + topup;
+
+    await this.updateUser(userId, { monthlyCredits: monthly, topupCredits: topup });
+
+    const d1 = await getD1();
+    if (d1) {
+      await d1
+        .prepare(
+          'INSERT INTO credit_ledger (id, user_id, delta, bucket, balance_after, reason, ref_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        )
+        .bind(crypto.randomUUID(), userId, amount, bucket, newBalance, 'refund_rollback', refId || '', Date.now())
+        .run();
+    } else {
+      const state = loadLocal();
+      state.ledger.unshift({
+        id: crypto.randomUUID(),
+        userId,
+        delta: amount,
+        bucket,
+        balanceAfter: newBalance,
+        reason: 'refund_rollback',
+        refId,
+        createdAt: Date.now(),
+      });
+      saveLocal(state);
+    }
+    return newBalance;
+  },
+
   async processPaymentIdempotent(input: {
     eventId: string;
     userId: string;
@@ -400,7 +438,7 @@ export const db = {
         nextTopup += delta;
         if (nextPlan === 'free') nextPlan = 'starter';
       } else if (input.plan === 'pro' || input.plan === 'studio') {
-        delta = input.plan === 'pro' ? 300 : 1000;
+        delta = input.plan === 'pro' ? 500 : 1000;
         bucket = 'monthly';
         nextMonthly += delta;
         nextPlan = input.plan;
@@ -476,7 +514,7 @@ export const db = {
       localUser.topupCredits += delta;
       if (localUser.plan === 'free') localUser.plan = 'starter';
     } else if (input.plan === 'pro' || input.plan === 'studio') {
-      delta = input.plan === 'pro' ? 300 : 1000;
+      delta = input.plan === 'pro' ? 500 : 1000;
       bucket = 'monthly';
       localUser.monthlyCredits += delta;
       localUser.plan = input.plan;
@@ -653,7 +691,7 @@ export const db = {
       return {
         id: String(r.id),
         userId: String(r.user_id),
-        jobType: r.job_type as 'image_to_3d' | 'ai_render',
+        jobType: r.job_type as AiJobRecord['jobType'],
         provider: String(r.provider),
         providerJobId: r.provider_job_id ? String(r.provider_job_id) : undefined,
         status: r.status as AiJobRecord['status'],
@@ -680,7 +718,7 @@ export const db = {
       return (res.results || []).map((r) => ({
         id: String(r.id),
         userId: String(r.user_id),
-        jobType: r.job_type as 'image_to_3d' | 'ai_render',
+        jobType: r.job_type as AiJobRecord['jobType'],
         provider: String(r.provider),
         status: r.status as AiJobRecord['status'],
         prompt: r.prompt ? String(r.prompt) : undefined,
@@ -721,6 +759,34 @@ export const db = {
     return localJob;
   },
 
+  async failAndRefundExpiredJob(jobId: string): Promise<boolean> {
+    const existing = await this.getJob(jobId);
+    if (!existing || existing.status !== 'processing') return false;
+    const now = Date.now();
+    const d1 = await getD1();
+    if (d1) {
+      const res = await d1
+        .prepare("UPDATE ai_jobs SET status = 'failed', updated_at = ? WHERE id = ? AND status = 'processing'")
+        .bind(now, jobId)
+        .run();
+      if ((res?.meta?.changes ?? 0) !== 1) return false;
+      if (existing.costCredits > 0) {
+        await this.refundCredits(existing.userId, existing.costCredits, jobId);
+      }
+      return true;
+    }
+    const state = loadLocal();
+    const localJob = state.jobs.find((j) => j.id === jobId);
+    if (!localJob || localJob.status !== 'processing') return false;
+    localJob.status = 'failed';
+    localJob.updatedAt = now;
+    saveLocal(state);
+    if (localJob.costCredits > 0) {
+      await this.refundCredits(localJob.userId, localJob.costCredits, jobId);
+    }
+    return true;
+  },
+
   async getConfig(): Promise<AppConfig> {
     const d1 = await getD1();
     let stored: Partial<AppConfig> = {};
@@ -745,7 +811,7 @@ export const db = {
         stored.openaiBaseUrl ||
         process.env.OPENAI_BASE_URL ||
         'https://api.openai.com/v1',
-      openaiModel: stored.openaiModel || process.env.OPENAI_MODEL || 'gpt-5',
+      openaiModel: stored.openaiModel || process.env.OPENAI_MODEL || 'gpt-6-luna',
       openaiImageModel:
         stored.openaiImageModel ||
         process.env.OPENAI_IMAGE_MODEL ||
@@ -780,6 +846,10 @@ export const db = {
         stored.affiliateQuoteUrl ||
         process.env.AFFILIATE_QUOTE_URL ||
         'https://www.pcbway.com/rapid-prototyping/',
+      gaMeasurementId:
+        stored.gaMeasurementId ??
+        process.env.NEXT_PUBLIC_GA_ID ??
+        '',
     };
   },
 

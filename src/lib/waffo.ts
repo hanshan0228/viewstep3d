@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import {
+  BillingPeriod,
   ScanAction,
   ScanSemanticMode,
+  TaxCategory,
   WaffoPancake,
   type ScanPromptParams,
 } from '@waffo/pancake-ts';
@@ -33,6 +35,80 @@ export function createWaffoClient(cfg: AppConfig): WaffoPancake {
     environment: cfg.waffoEnv,
     webhookPublicKey,
   });
+}
+
+export async function ensureWaffoStudioProduct(cfg: AppConfig): Promise<{
+  storeId: string;
+  studioProductId: string;
+  changed: boolean;
+}> {
+  if (cfg.waffoStudioProductId && cfg.waffoStudioProductId !== cfg.waffoProProductId) {
+    return { storeId: '', studioProductId: cfg.waffoStudioProductId, changed: false };
+  }
+
+  const waffo = createWaffoClient(cfg);
+  const storeRes = await waffo.graphql.query<{
+    stores: Array<{ id: string; name: string }>;
+  }>({
+    query: 'query { stores { id name } }',
+  });
+  const stores = storeRes.data?.stores || [];
+  if (stores.length === 0) {
+    throw new Error('No Waffo store found for this merchant.');
+  }
+
+  let targetStoreId = stores[0].id;
+  for (const s of stores) {
+    const prodRes = await waffo.graphql.query<{
+      subscriptionProducts: Array<{
+        id: string;
+        name: string;
+        billingPeriod: string;
+        prices: Array<{ currency: string; priceInfo: { amount: string } }>;
+      }>;
+    }>({
+      query: `query ($storeId: String!) {
+        subscriptionProducts(storeId: $storeId) {
+          id name billingPeriod
+          prices { currency priceInfo { amount } }
+        }
+      }`,
+      variables: { storeId: s.id },
+    });
+    const list = prodRes.data?.subscriptionProducts || [];
+    if (cfg.waffoProProductId && list.some((p) => p.id === cfg.waffoProProductId)) {
+      targetStoreId = s.id;
+    }
+    const existingStudio = list.find(
+      (p) =>
+        p.id !== cfg.waffoProProductId &&
+        p.billingPeriod === 'yearly' &&
+        p.prices.some((pr) => pr.currency === 'USD' && Number(pr.priceInfo.amount) === 118.8)
+    );
+    if (existingStudio) {
+      return { storeId: s.id, studioProductId: existingStudio.id, changed: true };
+    }
+  }
+
+  const { product } = await waffo.subscriptionProducts.create({
+    storeId: targetStoreId,
+    name: 'ViewStep3D Studio Annual',
+    billingPeriod: BillingPeriod.Yearly,
+    prices: { USD: { amount: '118.80', taxCategory: TaxCategory.SaaS } },
+    description: '1,000 AI Credits per month billed annually ($9.90/mo)',
+  });
+
+  if (cfg.waffoEnv === 'prod') {
+    await waffo.subscriptionProducts.publish({ id: product.id });
+  } else {
+    await waffo.subscriptionProducts.publish({ id: product.id }).catch(() => {});
+  }
+
+  return {
+    storeId: targetStoreId,
+    studioProductId: product.id,
+    changed: true,
+  };
 }
 
 export interface PromptSafetyVerdict {

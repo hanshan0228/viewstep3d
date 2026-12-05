@@ -234,7 +234,7 @@ export async function ensurePayPalSubscriptionPlans(cfg: AppConfig): Promise<{
       cfg,
       productId,
       name: 'ViewStep3D Pro Studio (Monthly)',
-      description: '300 AI Credits per month + priority GPU queue & batch CAD tools',
+      description: '500 AI Credits per month + priority GPU queue & batch CAD tools',
       intervalUnit: 'MONTH',
       priceUsd: '14.90',
     });

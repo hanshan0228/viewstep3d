@@ -31,6 +31,7 @@ interface AdminPayload {
     hasTripoKey: boolean;
     hasPayPal: boolean;
     affiliateQuoteUrl?: string;
+    gaMeasurementId?: string;
   };
   stats: {
     totalUsers: number;
@@ -55,7 +56,7 @@ export default function AdminPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [openaiBaseUrl, setOpenaiBaseUrl] = useState('https://api.openai.com/v1');
-  const [openaiModel, setOpenaiModel] = useState('gpt-5');
+  const [openaiModel, setOpenaiModel] = useState('gpt-6-luna');
   const [openaiImageModel, setOpenaiImageModel] = useState('gpt-image-1');
   const [openaiApiKey, setOpenaiApiKey] = useState('');
   const [falApiKey, setFalApiKey] = useState('');
@@ -67,6 +68,7 @@ export default function AdminPage() {
   const [paypalStudioPlanId, setPaypalStudioPlanId] = useState('');
   const [paypalWebhookId, setPaypalWebhookId] = useState('');
   const [provisioningPayPal, setProvisioningPayPal] = useState(false);
+  const [provisioningWaffo, setProvisioningWaffo] = useState(false);
   const [waffoMerchantId, setWaffoMerchantId] = useState('');
   const [waffoPrivateKey, setWaffoPrivateKey] = useState('');
   const [waffoEnv, setWaffoEnv] = useState<'test' | 'prod'>('test');
@@ -74,6 +76,7 @@ export default function AdminPage() {
   const [waffoProProductId, setWaffoProProductId] = useState('');
   const [waffoStudioProductId, setWaffoStudioProductId] = useState('');
   const [affiliateQuoteUrl, setAffiliateQuoteUrl] = useState('');
+  const [gaMeasurementId, setGaMeasurementId] = useState('');
 
   async function loadAdmin() {
     setLoading(true);
@@ -99,6 +102,7 @@ export default function AdminPage() {
       setWaffoProProductId(json.config.waffoProProductId || '');
       setWaffoStudioProductId(json.config.waffoStudioProductId || '');
       setAffiliateQuoteUrl(json.config.affiliateQuoteUrl || '');
+      setGaMeasurementId(json.config.gaMeasurementId || '');
     } finally {
       setLoading(false);
     }
@@ -134,16 +138,23 @@ export default function AdminPage() {
         waffoProProductId,
         waffoStudioProductId,
         affiliateQuoteUrl: affiliateQuoteUrl || undefined,
+        gaMeasurementId,
       }),
     });
     if (res.ok) {
       setMsg('AI & Payment configuration saved.');
+      try {
+        sessionStorage.removeItem('vs_public_cfg');
+      } catch {}
       setOpenaiApiKey('');
       setFalApiKey('');
       setTripoApiKey('');
       setPaypalClientSecret('');
       setWaffoPrivateKey('');
       loadAdmin();
+    } else {
+      const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+      setMsg(errJson.error || 'Failed to save configuration.');
     }
   }
 
@@ -273,7 +284,7 @@ export default function AdminPage() {
 
           <div>
             <label className="block text-xs text-slate-600">
-              CAD / Text Model ID (e.g. gpt-5, gpt-6.1-sol)
+              CAD / Text Model ID (e.g. gpt-6-luna, gpt-6.1-sol)
             </label>
             <input
               type="text"
@@ -328,14 +339,47 @@ export default function AdminPage() {
           </div>
         </div>
 
-        <h3 className="pt-2 text-sm font-semibold text-slate-900">
-          Waffo.ai (Pancake MoR) Payment Configuration{' '}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <h3 className="text-sm font-semibold text-slate-900">
+            Waffo.ai (Pancake MoR) Payment Configuration{' '}
+            {data.config.hasWaffo && (
+              <span className="ml-2 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-700">
+                ACTIVE ({(data.config.waffoEnv || 'test').toUpperCase()})
+              </span>
+            )}
+          </h3>
           {data.config.hasWaffo && (
-            <span className="ml-2 rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-700">
-              ACTIVE ({(data.config.waffoEnv || 'test').toUpperCase()})
-            </span>
+            <button
+              type="button"
+              disabled={provisioningWaffo}
+              onClick={async () => {
+                setProvisioningWaffo(true);
+                setMsg(null);
+                try {
+                  const res = await fetch('/api/admin/waffo/provision', { method: 'POST' });
+                  const json = (await res.json()) as {
+                    ok?: boolean;
+                    error?: string;
+                    studioProductId?: string;
+                  };
+                  if (res.ok && json.ok) {
+                    setMsg(`Waffo Studio Annual Product ready: ${json.studioProductId}`);
+                    loadAdmin();
+                  } else {
+                    setMsg(json.error || 'Failed to provision Waffo Studio product');
+                  }
+                } finally {
+                  setProvisioningWaffo(false);
+                }
+              }}
+              className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+            >
+              {provisioningWaffo
+                ? 'Creating Waffo Product...'
+                : 'Auto-Create Studio Product ($118.80/yr)'}
+            </button>
           )}
-        </h3>
+        </div>
         <p className="text-[11px] text-slate-500">
           Webhook URL: <code className="text-indigo-600">/api/webhooks/waffo</code> (Select Raw payload format in Waffo Dashboard)
         </p>
@@ -514,17 +558,31 @@ export default function AdminPage() {
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs text-slate-600">
-            B2B CNC / 3D Print Affiliate Quote URL
-          </label>
-          <input
-            type="url"
-            placeholder="https://www.pcbway.com/rapid-prototyping/"
-            value={affiliateQuoteUrl}
-            onChange={(e) => setAffiliateQuoteUrl(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
-          />
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label className="block text-xs text-slate-600">
+              B2B CNC / 3D Print Affiliate Quote URL
+            </label>
+            <input
+              type="url"
+              placeholder="https://www.pcbway.com/rapid-prototyping/"
+              value={affiliateQuoteUrl}
+              onChange={(e) => setAffiliateQuoteUrl(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-slate-600">
+              Google Analytics 4 Measurement ID
+            </label>
+            <input
+              type="text"
+              placeholder="G-XXXXXXXXXX"
+              value={gaMeasurementId}
+              onChange={(e) => setGaMeasurementId(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+            />
+          </div>
         </div>
 
         <button
@@ -565,7 +623,7 @@ export default function AdminPage() {
                       <Coins className="h-3 w-3 text-amber-600" /> +50
                     </button>
                     <button
-                      onClick={() => grantCredits(u.id, 300, 'pro')}
+                      onClick={() => grantCredits(u.id, 500, 'pro')}
                       className="rounded border border-indigo-500/50 px-2 py-1 text-indigo-700 hover:bg-indigo-500/20"
                     >
                       Set Pro
