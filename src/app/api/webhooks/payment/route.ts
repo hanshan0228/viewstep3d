@@ -11,17 +11,21 @@ const PLAN_PRICES_CENTS: Record<Exclude<PlanType, 'free'>, number> = {
 export async function POST(req: NextRequest) {
   try {
     const rawBody = await req.text();
-    const signature = req.headers.get('x-signature');
+    const signature = req.headers.get('x-signature') || '';
     const secret = process.env.LEMONSQUEEZY_WEBHOOK_SECRET;
 
-    if (secret && signature) {
-      const digest = crypto
-        .createHmac('sha256', secret)
-        .update(rawBody)
-        .digest('hex');
-      if (digest !== signature) {
-        return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
-      }
+    if (!secret) {
+      return NextResponse.json({ error: 'Payment webhook not configured' }, { status: 503 });
+    }
+
+    const digest = crypto
+      .createHmac('sha256', secret)
+      .update(rawBody)
+      .digest('hex');
+    const sigBuf = Buffer.from(signature);
+    const digBuf = Buffer.from(digest);
+    if (!signature || sigBuf.length !== digBuf.length || !crypto.timingSafeEqual(sigBuf, digBuf)) {
+      return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
     }
 
     const payload = JSON.parse(rawBody);
@@ -44,6 +48,7 @@ export async function POST(req: NextRequest) {
       plan,
       amountCents: PLAN_PRICES_CENTS[plan] || 490,
       orderId,
+      provider: 'lemonsqueezy',
     });
 
     return NextResponse.json({

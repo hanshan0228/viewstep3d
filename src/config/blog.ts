@@ -245,7 +245,7 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: 'how-to-open-step-file-in-autocad',
-    title: 'How to Open a STEP File in AutoCAD (and Faster Browser Alternatives)',
+    title: 'How to Open STEP Files in AutoCAD (or Free Online)',
     description:
       'Learn how to import .step and .stp files into AutoCAD using IMPORT, plus how to view and measure STEP assemblies instantly in your browser without AutoCAD.',
     publishedAt: '2026-11-27',

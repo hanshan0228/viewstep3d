@@ -22,7 +22,11 @@ export async function dispatchAiJob(input: AiDispatchInput): Promise<AiDispatchR
   const cfg = await db.getConfig();
 
   // 1. Image-to-3D via fal.ai (Trellis $0.02/run) configured in /admin or env
-  if (input.jobType === 'image_to_3d' && cfg.falApiKey && input.inputUrl?.startsWith('http')) {
+  if (
+    input.jobType === 'image_to_3d' &&
+    cfg.falApiKey &&
+    (input.inputUrl?.startsWith('http') || input.inputUrl?.startsWith('data:image/'))
+  ) {
     const res = await fetch('https://queue.fal.run/fal-ai/trellis', {
       method: 'POST',
       headers: {

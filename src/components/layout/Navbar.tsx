@@ -20,17 +20,21 @@ export function Navbar({ locale, dict }: NavbarProps) {
     plan: string;
     role?: string;
   } | null>(null);
+  const [hasLoginHint, setHasLoginHint] = useState(false);
 
   useEffect(() => {
     const hasHint = document.cookie
       .split(';')
       .some((part) => part.trim().startsWith('vs_logged_in=1'));
     if (!hasHint) return;
+    setHasLoginHint(true);
     fetch('/api/auth/me?lite=1')
       .then((r) => r.json())
       .then((d) => {
         if (d?.user) {
           setUserState(d.user);
+        } else {
+          setHasLoginHint(false);
         }
       })
       .catch(() => {});
@@ -142,6 +146,13 @@ export function Navbar({ locale, dict }: NavbarProps) {
                 </span>
               </Link>
             </div>
+          ) : hasLoginHint ? (
+            <Link
+              href={localePath(locale, '/dashboard')}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 transition hover:bg-slate-100"
+            >
+              Dashboard
+            </Link>
           ) : (
             <Link
               href={localePath(locale, '/login')}

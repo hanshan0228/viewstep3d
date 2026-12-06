@@ -150,19 +150,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ mode: 'lemonsqueezy', checkoutUrl, orderId });
   }
 
-  // 3. Local / Demo Mode: immediately settle for instant testing
-  const result = await db.processPaymentIdempotent({
-    eventId: `chk_evt_${orderId}`,
-    userId: user.id,
-    plan,
-    amountCents,
-    orderId,
-  });
-
-  return NextResponse.json({
-    mode: 'demo',
-    orderId,
-    credits: result.credits,
-    plan: result.plan,
-  });
+  return NextResponse.json(
+    { error: 'Payment gateway is currently unavailable. Please contact support.' },
+    { status: 503 }
+  );
 }

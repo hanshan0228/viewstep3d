@@ -39,6 +39,8 @@ export async function POST(req: NextRequest) {
           plan,
           amountCents: PLAN_PRICES_CENTS[plan] || 490,
           orderId,
+          provider: 'waffo',
+          externalSubId: data?.orderId || '',
         });
       }
     } else if (event.eventType === WebhookEventType.SubscriptionCanceling && userId) {

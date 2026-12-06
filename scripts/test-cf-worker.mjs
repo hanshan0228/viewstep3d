@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -46,10 +47,40 @@ test('dist-cf/assets contains pre-rendered SEO, locale, WASM and 404 assets', ()
     'wasm/occt-import-js.wasm',
     'wasm/occt-import-js.js',
     'workers/occt.worker.js',
+    '_headers',
   ];
   for (const rel of required) {
     assert.ok(fs.existsSync(path.join(assetsDir, rel)), `Missing asset: ${rel}`);
   }
+  const headersFile = fs.readFileSync(path.join(assetsDir, '_headers'), 'utf8');
+  assert.match(headersFile, /Strict-Transport-Security:/);
+  assert.match(headersFile, /X-Content-Type-Options:\s*nosniff/);
+  assert.match(headersFile, /Referrer-Policy:/);
+  assert.match(headersFile, /X-Frame-Options:\s*SAMEORIGIN/);
+
+  const titleChecks = [
+    ['login.html', /<title>Sign In \| ViewStep3D<\/title>/],
+    ['dashboard.html', /<title>Dashboard \| ViewStep3D<\/title>/],
+    ['admin.html', /<title>Admin \| ViewStep3D<\/title>/],
+    ['view-step-file-online.html', /<title>View STEP File Online Free \(\.STEP &amp; \.STP\) \| ViewStep3D<\/title>/],
+    ['view-step-without-cad.html', /<title>Open STEP File Without CAD Software \(Free\) \| ViewStep3D<\/title>/],
+    ['blender-step-converter.html', /<title>STEP to Blender Converter — Import \.STEP\/\.STP Free \| ViewStep3D<\/title>/],
+    ['blog/how-to-open-step-file-in-autocad.html', /<title>How to Open STEP Files in AutoCAD \(or Free Online\) \| ViewStep3D<\/title>/],
+  ];
+  for (const [rel, re] of titleChecks) {
+    const html = fs.readFileSync(path.join(assetsDir, rel), 'utf8');
+    assert.match(html, re, `Unexpected <title> in ${rel}`);
+  }
+  for (const noindexRel of ['dashboard.html', 'admin.html']) {
+    const html = fs.readFileSync(path.join(assetsDir, noindexRel), 'utf8');
+    assert.match(html, /name="robots"\s+content="noindex,\s*nofollow"/i, `Missing noindex in ${noindexRel}`);
+  }
+  const aiRenderHtml = fs.readFileSync(path.join(assetsDir, 'ai/ai-render.html'), 'utf8');
+  assert.match(aiRenderHtml, /Anodized Aluminum/);
+  assert.match(aiRenderHtml, /Matte Polymer/);
+  assert.match(aiRenderHtml, /CNC Titanium/);
+  assert.doesNotMatch(aiRenderHtml, /Preset 1/);
+
   const sitemap = fs.readFileSync(path.join(assetsDir, 'sitemap.xml'), 'utf8');
   assert.match(sitemap, /https:\/\/viewstep3d\.com/);
   const llms = fs.readFileSync(path.join(assetsDir, 'llms.txt'), 'utf8');
@@ -80,6 +111,14 @@ test('worker redirects www and /en prefix cleanly without touching API', async (
   );
   assert.equal(r5.status, 301);
   assert.equal(r5.headers.get('location'), 'https://viewstep3d.com/glb-viewer');
+
+  const r6 = await worker.fetch(new Request('http://viewstep3d.com/step-viewer'), fakeEnv, ctx);
+  assert.equal(r6.status, 301);
+  assert.equal(r6.headers.get('location'), 'https://viewstep3d.com/step-viewer');
+
+  const r7 = await worker.fetch(new Request('https://viewstep3d.com/de/jpeg-to-stl'), fakeEnv, ctx);
+  assert.equal(r7.status, 301);
+  assert.equal(r7.headers.get('location'), 'https://viewstep3d.com/de/png-to-stl');
 });
 
 test('worker handles /api/config/public, /api/auth/*, /api/upload/presign, and 404/405', async () => {
@@ -89,6 +128,14 @@ test('worker handles /api/config/public, /api/auth/*, /api/upload/presign, and 4
     const pub = await worker.fetch(new Request('https://viewstep3d.com/api/config/public'), fakeEnv, ctx);
     assert.equal(pub.status, 200);
     assert.match(pub.headers.get('cache-control') || '', /s-maxage=3600/);
+    for (const secHdr of [
+      'strict-transport-security',
+      'x-content-type-options',
+      'referrer-policy',
+      'x-frame-options',
+    ]) {
+      assert.ok(pub.headers.get(secHdr), `Missing security header ${secHdr} on /api/config/public`);
+    }
     const pubJson = await pub.json();
     assert.ok('affiliateQuoteUrl' in pubJson);
     assert.ok('gaMeasurementId' in pubJson);
@@ -172,9 +219,89 @@ test('worker handles /api/config/public, /api/auth/*, /api/upload/presign, and 4
 
     const notFound = await worker.fetch(new Request('https://viewstep3d.com/api/nonexistent'), fakeEnv, ctx);
     assert.equal(notFound.status, 404);
+    assert.equal(notFound.headers.get('x-content-type-options'), 'nosniff');
 
     const badMethod = await worker.fetch(new Request('https://viewstep3d.com/api/auth/login'), fakeEnv, ctx);
     assert.equal(badMethod.status, 405);
+    assert.equal(badMethod.headers.get('x-frame-options'), 'SAMEORIGIN');
+
+    // Checkout without any configured payment gateway must return 503 (never demo free grant)
+    const chkRes = await worker.fetch(
+      new Request('https://viewstep3d.com/api/billing/checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `stepcraft_session=${sessionMatch[1]}`,
+        },
+        body: JSON.stringify({ plan: 'pro' }),
+      }),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(chkRes.status, 503);
+
+    // Webhook security gates
+    const aiNoAuth = await worker.fetch(
+      new Request('https://viewstep3d.com/api/webhooks/ai-provider', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jobId: 'any', status: 'completed' }),
+      }),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(aiNoAuth.status, 401);
+
+    const testJobId = 'wh-hmac-job-1';
+    const validHmac = crypto
+      .createHmac('sha256', fakeEnv.AUTH_SECRET)
+      .update(testJobId)
+      .digest('hex');
+
+    const aiPrivateUrl = await worker.fetch(
+      new Request(
+        `https://viewstep3d.com/api/webhooks/ai-provider?jobId=${testJobId}&token=${validHmac}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'completed', previewUrl: 'http://127.0.0.1/ssrf.glb' }),
+        }
+      ),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(aiPrivateUrl.status, 400);
+
+    const aiUnknownJob = await worker.fetch(
+      new Request(
+        `https://viewstep3d.com/api/webhooks/ai-provider?jobId=${testJobId}&token=${validHmac}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'completed', previewUrl: 'https://cdn.example.com/a.glb' }),
+        }
+      ),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(aiUnknownJob.status, 404);
+
+    const prevLemonSecret = process.env.LEMONSQUEEZY_WEBHOOK_SECRET;
+    delete process.env.LEMONSQUEEZY_WEBHOOK_SECRET;
+    try {
+      const lemonUnconfigured = await worker.fetch(
+        new Request('https://viewstep3d.com/api/webhooks/payment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: meJson.user.id, plan: 'pro' }),
+        }),
+        fakeEnv,
+        ctx
+      );
+      assert.equal(lemonUnconfigured.status, 503);
+    } finally {
+      if (prevLemonSecret !== undefined) process.env.LEMONSQUEEZY_WEBHOOK_SECRET = prevLemonSecret;
+    }
 
     // Verify expired processing job auto-refunds once without double-refund
     const dbFile = path.join(dataDir, 'stepcraft-db.json');
@@ -248,6 +375,103 @@ test('worker handles /api/config/public, /api/auth/*, /api/upload/presign, and 4
     const pubAfter = await worker.fetch(new Request('https://viewstep3d.com/api/config/public'), fakeEnv, ctx);
     const pubAfterJson = await pubAfter.json();
     assert.equal(pubAfterJson.gaMeasurementId, 'G-TEST123456');
+
+    // AI webhook failed status triggers refund via valid HMAC token
+    const dbAfter = JSON.parse(fs.readFileSync(dbFile, 'utf8'));
+    const creditsBeforeWebhookFail = dbAfter.users.find((u) => u.id === userId).topupCredits;
+    dbAfter.jobs.unshift({
+      id: 'wh-fail-refund-job',
+      userId,
+      jobType: 'image_to_3d',
+      provider: 'fal',
+      status: 'processing',
+      costCredits: 10,
+      isUnlocked: false,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    fs.writeFileSync(dbFile, JSON.stringify(dbAfter, null, 2));
+    delete globalThis.__stepcraftDb;
+
+    const failHmac = crypto
+      .createHmac('sha256', fakeEnv.AUTH_SECRET)
+      .update('wh-fail-refund-job')
+      .digest('hex');
+    const aiFailRes = await worker.fetch(
+      new Request(
+        `https://viewstep3d.com/api/webhooks/ai-provider?jobId=wh-fail-refund-job&token=${failHmac}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'failed' }),
+        }
+      ),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(aiFailRes.status, 200);
+    const aiFailJson = await aiFailRes.json();
+    assert.equal(aiFailJson.refunded, true);
+    const dbAfterRefund = JSON.parse(fs.readFileSync(dbFile, 'utf8'));
+    assert.equal(
+      dbAfterRefund.users.find((u) => u.id === userId).topupCredits,
+      creditsBeforeWebhookFail + 10
+    );
+
+    // PayPal webhook without paypalWebhookId must return 503
+    const savePp = await worker.fetch(
+      new Request('https://viewstep3d.com/api/admin/config', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `stepcraft_session=${sessionMatch[1]}`,
+        },
+        body: JSON.stringify({ paypalClientId: 'pp_id', paypalClientSecret: 'pp_sec' }),
+      }),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(savePp.status, 200);
+    const ppNoWhId = await worker.fetch(
+      new Request('https://viewstep3d.com/api/billing/paypal/webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event_type: 'PAYMENT.SALE.COMPLETED' }),
+      }),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(ppNoWhId.status, 503);
+
+    // Login rate limiting: 11th attempt from same IP+email returns 429
+    for (let i = 0; i < 10; i++) {
+      const lr = await worker.fetch(
+        new Request('https://viewstep3d.com/api/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'cf-connecting-ip': '203.0.113.99',
+          },
+          body: JSON.stringify({ email, password: 'WrongPassword!' }),
+        }),
+        fakeEnv,
+        ctx
+      );
+      assert.equal(lr.status, 401);
+    }
+    const lrBlocked = await worker.fetch(
+      new Request('https://viewstep3d.com/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'cf-connecting-ip': '203.0.113.99',
+        },
+        body: JSON.stringify({ email, password: 'WrongPassword!' }),
+      }),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(lrBlocked.status, 429);
   } finally {
     if (!hadData && fs.existsSync(dataDir)) {
       fs.rmSync(dataDir, { recursive: true, force: true });

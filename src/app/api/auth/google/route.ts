@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
     sameSite: 'lax',
     path: '/',
     maxAge: 600,
-    secure: Boolean(process.env.VERCEL || process.env.CF_PAGES),
+    secure: req.nextUrl.protocol === 'https:',
   });
   return res;
 }

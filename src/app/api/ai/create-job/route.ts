@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, signAiWebhookToken } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { DEFAULT_AI_RENDER_PROMPT, dispatchAiJob } from '@/lib/ai-provider';
 import { checkRateLimit } from '@/lib/security';
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
         jobType,
         inputUrl: body.inputUrl,
         prompt,
-        webhookUrl: `${SITE_URL}/api/webhooks/ai-provider`,
+        webhookUrl: `${SITE_URL}/api/webhooks/ai-provider?jobId=${encodeURIComponent(jobId)}&token=${signAiWebhookToken(jobId)}`,
       });
 
       const now = Date.now();

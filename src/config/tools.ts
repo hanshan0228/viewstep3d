@@ -890,7 +890,7 @@ export const TOOLS: ToolConfig[] = [
     mode: 'viewer',
     acceptFormats: ['.step', '.stp', '.iges', '.igs'],
     defaultExport: 'stl',
-    title: 'View STEP File Without CAD Software — Free Browser Viewer | ViewStep3D',
+    title: 'Open STEP File Without CAD Software (Free) | ViewStep3D',
     description:
       'Open and inspect .step and .stp files without SolidWorks, AutoCAD, or Fusion 360. Runs 100% locally in Chrome, Safari, or Edge.',
     h1: 'Open STEP Files Without CAD Software',
@@ -915,7 +915,7 @@ export const TOOLS: ToolConfig[] = [
     mode: 'viewer',
     acceptFormats: ['.step', '.stp', '.iges', '.igs', '.stl', '.obj', '.glb', '.3mf'],
     defaultExport: 'stl',
-    title: 'View STEP File Online Free — Open .STEP & .STP in Browser | ViewStep3D',
+    title: 'View STEP File Online Free (.STEP & .STP) | ViewStep3D',
     description:
       'View STEP file online with zero uploads or CAD software. Open .step and .stp assemblies in Chrome, Safari, or Edge, measure in mm, and export to STL/GLB.',
     h1: 'View STEP File Online Free',
@@ -965,7 +965,7 @@ export const TOOLS: ToolConfig[] = [
     mode: 'converter',
     acceptFormats: ['.step', '.stp', '.iges', '.igs'],
     defaultExport: 'glb',
-    title: 'STEP File for Blender — Convert .STEP to .GLB / .OBJ Free | ViewStep3D',
+    title: 'STEP to Blender Converter — Import .STEP/.STP Free | ViewStep3D',
     description:
       'Import STEP files into Blender easily. Convert .step and .stp CAD assemblies to clean .glb or .obj meshes in your browser without paid Blender addons.',
     h1: 'Convert STEP Files for Blender (.GLB & .OBJ)',

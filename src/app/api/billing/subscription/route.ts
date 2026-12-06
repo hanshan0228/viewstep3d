@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { cancelPayPalSubscription } from '@/lib/paypal';
+import { createWaffoClient, isWaffoConfigured } from '@/lib/waffo';
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
@@ -9,13 +11,37 @@ export async function POST(req: NextRequest) {
   }
 
   const { action } = (await req.json()) as { action: 'cancel' | 'resume' };
-  const sub = await db.toggleCancelSubscription(user.id, action === 'cancel');
-  if (!sub) {
+  const existing = await db.getActiveSubscription(user.id);
+  if (!existing) {
     return NextResponse.json(
       { error: 'No active Pro/Studio subscription found.' },
       { status: 404 }
     );
   }
 
-  return NextResponse.json({ ok: true, subscription: sub });
+  const isCancel = action === 'cancel';
+  try {
+    const cfg = await db.getConfig();
+    if (
+      isCancel &&
+      existing.provider === 'waffo' &&
+      existing.externalSubId?.startsWith('ORD_') &&
+      isWaffoConfigured(cfg)
+    ) {
+      await createWaffoClient(cfg).orders.cancelSubscription({ orderId: existing.externalSubId });
+    } else if (
+      isCancel &&
+      existing.provider === 'paypal' &&
+      existing.externalSubId &&
+      cfg.paypalClientId &&
+      cfg.paypalClientSecret
+    ) {
+      await cancelPayPalSubscription(cfg, existing.externalSubId);
+    }
+  } catch (err) {
+    console.error('[subscription cancel remote sync]', err instanceof Error ? err.message : err);
+  }
+
+  const updated = await db.toggleCancelSubscription(user.id, isCancel);
+  return NextResponse.json({ ok: true, subscription: updated });
 }

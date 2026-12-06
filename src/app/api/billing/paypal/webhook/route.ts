@@ -34,15 +34,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  if (cfg.paypalWebhookId) {
-    const valid = await verifyPayPalWebhookSignature({
-      cfg,
-      headers: req.headers,
-      webhookEvent: event,
-    });
-    if (!valid) {
-      return NextResponse.json({ error: 'Invalid PayPal webhook signature' }, { status: 401 });
-    }
+  if (!cfg.paypalWebhookId) {
+    return NextResponse.json(
+      { error: 'PayPal webhook verification not configured' },
+      { status: 503 }
+    );
+  }
+  const valid = await verifyPayPalWebhookSignature({
+    cfg,
+    headers: req.headers,
+    webhookEvent: event,
+  });
+  if (!valid) {
+    return NextResponse.json({ error: 'Invalid PayPal webhook signature' }, { status: 401 });
   }
 
   const eventType = event.event_type || '';
@@ -63,6 +67,8 @@ export async function POST(req: NextRequest) {
           plan: parsed.plan,
           amountCents,
           orderId: parsed.orderId || undefined,
+          provider: 'paypal',
+          externalSubId: subId,
         });
       }
     }
@@ -80,6 +86,8 @@ export async function POST(req: NextRequest) {
         plan: parsed.plan,
         amountCents,
         orderId: parsed.orderId || undefined,
+        provider: 'paypal',
+        externalSubId: subId,
       });
     }
   }

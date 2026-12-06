@@ -118,8 +118,13 @@ export async function capturePayPalOrder(cfg: AppConfig, paypalOrderId: string) 
     status: string;
     purchase_units?: Array<{
       custom_id?: string;
+      amount?: { value?: string; currency_code?: string };
       payments?: {
-        captures?: Array<{ id: string; status: string }>;
+        captures?: Array<{
+          id: string;
+          status: string;
+          amount?: { value?: string; currency_code?: string };
+        }>;
       };
     }>;
   };
@@ -325,6 +330,30 @@ export async function getPayPalSubscription(cfg: AppConfig, subscriptionId: stri
     plan_id?: string;
     custom_id?: string;
   };
+}
+
+export async function cancelPayPalSubscription(
+  cfg: AppConfig,
+  subscriptionId: string,
+  reason = 'User requested cancellation in dashboard'
+): Promise<void> {
+  const base = getPayPalBaseUrl(cfg.paypalMode);
+  const token = await getPayPalAccessToken(cfg);
+  const res = await fetch(
+    `${base}/v1/billing/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ reason }),
+    }
+  );
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`PayPal cancel subscription failed (${res.status}): ${errText.slice(0, 200)}`);
+  }
 }
 
 export async function verifyPayPalWebhookSignature(input: {

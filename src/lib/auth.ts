@@ -92,6 +92,19 @@ export function verifySessionToken(token: string): { uid: string; exp: number } 
   }
 }
 
+export function signAiWebhookToken(jobId: string): string {
+  return crypto.createHmac('sha256', getAuthSecret()).update(jobId).digest('hex');
+}
+
+export function verifyAiWebhookToken(jobId: string, token: string): boolean {
+  if (!jobId || !token) return false;
+  const expected = signAiWebhookToken(jobId);
+  const tokBuf = Buffer.from(token);
+  const expBuf = Buffer.from(expected);
+  if (tokBuf.length !== expBuf.length) return false;
+  return crypto.timingSafeEqual(tokBuf, expBuf);
+}
+
 export async function getCurrentUser(): Promise<UserRecord | null> {
   const store = await cookies();
   const token = store.get(COOKIE_NAME)?.value;

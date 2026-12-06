@@ -9,9 +9,18 @@ import { LOCALES, localePath, type Locale } from '@/config/site';
 import { uploadReferenceAsset } from '@/lib/upload';
 
 const PRESETS = [
-  'Brushed anodized aluminum, softbox studio lighting, dark slate',
-  'Matte white industrial polymer, minimalist Apple-style studio',
-  'CNC machined titanium part on carbon fiber workbench, 8k',
+  {
+    label: 'Anodized Aluminum',
+    prompt: 'Brushed anodized aluminum, softbox studio lighting, dark slate',
+  },
+  {
+    label: 'Matte Polymer',
+    prompt: 'Matte white industrial polymer, minimalist Apple-style studio',
+  },
+  {
+    label: 'CNC Titanium',
+    prompt: 'CNC machined titanium part on carbon fiber workbench, 8k',
+  },
 ];
 
 export default function AiRenderPage() {
@@ -21,7 +30,7 @@ export default function AiRenderPage() {
     ? (rawLocale as Locale)
     : 'en';
   const [snapshot, setSnapshot] = useState<string | null>(null);
-  const [prompt, setPrompt] = useState(PRESETS[0]);
+  const [prompt, setPrompt] = useState(PRESETS[0].prompt);
   const [jobId, setJobId] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'processing' | 'completed'>('idle');
@@ -153,17 +162,17 @@ export default function AiRenderPage() {
               Material &amp; Lighting Preset
             </p>
             <div className="flex flex-wrap gap-2">
-              {PRESETS.map((p, idx) => (
+              {PRESETS.map((p) => (
                 <button
-                  key={idx}
-                  onClick={() => setPrompt(p)}
+                  key={p.label}
+                  onClick={() => setPrompt(p.prompt)}
                   className={`rounded-lg border px-2.5 py-1 text-left text-xs ${
-                    prompt === p
+                    prompt === p.prompt
                       ? 'border-indigo-500 bg-indigo-500/20 text-indigo-700'
                       : 'border-slate-200 bg-slate-50 text-slate-600'
                   }`}
                 >
-                  Preset {idx + 1}
+                  {p.label}
                 </button>
               ))}
             </div>

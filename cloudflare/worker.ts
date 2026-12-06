@@ -70,10 +70,33 @@ interface WorkerEnv extends Record<string, unknown> {
   ASSETS?: { fetch: (req: Request) => Promise<Response> };
 }
 
+function withSecurityHeaders(resp: Response): Response {
+  const headers = new Headers(resp.headers);
+  headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('X-Frame-Options', 'SAMEORIGIN');
+  return new Response(resp.body, {
+    status: resp.status,
+    statusText: resp.statusText,
+    headers,
+  });
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const host = (request.headers.get('host') || url.hostname || '').toLowerCase();
+
+    if (url.protocol === 'http:' && (host === 'viewstep3d.com' || host === 'www.viewstep3d.com')) {
+      url.protocol = 'https:';
+      url.hostname = 'viewstep3d.com';
+      url.port = '';
+      if (url.pathname === '/en' || url.pathname.startsWith('/en/')) {
+        url.pathname = url.pathname.slice(3) || '/';
+      }
+      return Response.redirect(url.href, 301);
+    }
 
     if (host === 'www.viewstep3d.com') {
       url.protocol = 'https:';
@@ -90,6 +113,11 @@ export default {
       return Response.redirect(url.href, 308);
     }
 
+    const localizedJpg = url.pathname.match(/^\/(de|ja|zh|es|fr)\/jpeg-to-stl\/?$/);
+    if (localizedJpg) {
+      return Response.redirect(`${url.origin}/${localizedJpg[1]}/png-to-stl${url.search}`, 301);
+    }
+
     const legacyTarget = LEGACY_REDIRECTS[url.pathname];
     if (legacyTarget) {
       return Response.redirect(`${url.origin}${legacyTarget}${url.search}`, 301);
@@ -98,37 +126,37 @@ export default {
     if (url.pathname.startsWith('/api/')) {
       const mod = API_ROUTES[url.pathname];
       if (!mod) {
-        return NextResponse.json({ error: 'Not found' }, { status: 404 });
+        return withSecurityHeaders(NextResponse.json({ error: 'Not found' }, { status: 404 }));
       }
       const method = request.method.toUpperCase() as keyof RouteModule;
       const handler = mod[method];
       if (!handler) {
-        return NextResponse.json({ error: 'Method not allowed' }, { status: 405 });
+        return withSecurityHeaders(NextResponse.json({ error: 'Method not allowed' }, { status: 405 }));
       }
       const cache = typeof caches !== 'undefined' ? (caches as unknown as { default?: Cache }).default : undefined;
       if (url.pathname === '/api/config/public' && method === 'GET' && cache) {
         const cacheKey = new Request(`${url.origin}/api/config/public`, { method: 'GET' });
         const cached = await cache.match(cacheKey);
-        if (cached) return cached;
+        if (cached) return withSecurityHeaders(cached);
         const response = await runWithCloudflareContext(request, env, ctx, async () =>
           handler(new NextRequest(request) as never)
         );
         if (response.status === 200) {
           ctx?.waitUntil?.(cache.put(cacheKey, response.clone()));
         }
-        return response;
+        return withSecurityHeaders(response);
       }
       return runWithCloudflareContext(request, env, ctx, async () => {
         const response = await handler(new NextRequest(request) as never);
         if (url.pathname === '/api/admin/config' && method === 'POST' && response.status === 200 && cache) {
           ctx?.waitUntil?.(cache.delete(new Request(`${url.origin}/api/config/public`, { method: 'GET' })));
         }
-        return response;
+        return withSecurityHeaders(response);
       });
     }
 
     if (env.ASSETS) {
-      return env.ASSETS.fetch(request);
+      return withSecurityHeaders(await env.ASSETS.fetch(request));
     }
     return new Response('Not Found', { status: 404 });
   },

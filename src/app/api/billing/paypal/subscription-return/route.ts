@@ -1,20 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db, type PlanType } from '@/lib/db';
+import { db } from '@/lib/db';
 import { getPayPalSubscription } from '@/lib/paypal';
 
 export async function GET(req: NextRequest) {
   const origin = req.nextUrl.origin;
   const subscriptionId = req.nextUrl.searchParams.get('subscription_id');
   const orderId = req.nextUrl.searchParams.get('orderId');
-  const userId = req.nextUrl.searchParams.get('userId');
-  const plan = (req.nextUrl.searchParams.get('plan') || 'pro') as PlanType;
-  const amountCents = Number(req.nextUrl.searchParams.get('amountCents') || '1490');
 
-  if (!subscriptionId || !orderId || !userId) {
+  if (!subscriptionId || !orderId) {
     return NextResponse.redirect(new URL('/pricing?error=paypal_sub_params_missing', origin));
   }
 
   try {
+    const ord = await db.getOrderById(orderId);
+    if (!ord) {
+      return NextResponse.redirect(new URL('/pricing?error=paypal_order_not_found', origin));
+    }
+
     const cfg = await db.getConfig();
     if (!cfg.paypalClientId || !cfg.paypalClientSecret) {
       return NextResponse.redirect(new URL('/pricing?error=paypal_not_configured', origin));
@@ -25,12 +27,19 @@ export async function GET(req: NextRequest) {
       return NextResponse.redirect(new URL('/pricing?error=paypal_sub_not_active', origin));
     }
 
+    const expectedPlanId = ord.plan === 'studio' ? cfg.paypalStudioPlanId : cfg.paypalProPlanId;
+    if (expectedPlanId && sub.plan_id && sub.plan_id !== expectedPlanId) {
+      return NextResponse.redirect(new URL('/pricing?error=paypal_plan_mismatch', origin));
+    }
+
     await db.processPaymentIdempotent({
       eventId: `paypal_sub_${subscriptionId}`,
-      userId,
-      plan,
-      amountCents,
-      orderId,
+      userId: ord.userId,
+      plan: ord.plan,
+      amountCents: ord.amountCents,
+      orderId: ord.id,
+      provider: 'paypal',
+      externalSubId: subscriptionId,
     });
 
     return NextResponse.redirect(new URL('/dashboard?payment=success&provider=paypal', origin));

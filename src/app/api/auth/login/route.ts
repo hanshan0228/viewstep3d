@@ -6,12 +6,21 @@ import {
   signSessionToken,
   verifyPassword,
 } from '@/lib/auth';
+import { checkRateLimit, getClientIp } from '@/lib/security';
 
 export async function POST(req: NextRequest) {
   try {
     const { email, password } = await req.json();
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanPass = String(password || '');
+
+    const rate = checkRateLimit(`login:${getClientIp(req)}:${cleanEmail}`, 10, 15 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Too many login attempts. Please wait 15 minutes.' },
+        { status: 429 }
+      );
+    }
 
     const user = await db.getUserByEmail(cleanEmail);
     if (!user || !(await verifyPassword(cleanPass, user.passwordHash))) {

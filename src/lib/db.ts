@@ -327,10 +327,15 @@ export const db = {
     }
 
     const newBalance = monthly + topup;
-    await this.updateUser(userId, { monthlyCredits: monthly, topupCredits: topup });
-
     const d1 = await getD1();
     if (d1) {
+      const upd = await d1
+        .prepare(
+          'UPDATE users SET monthly_credits = ?, topup_credits = ?, updated_at = ? WHERE id = ? AND monthly_credits = ? AND topup_credits = ?'
+        )
+        .bind(monthly, topup, Date.now(), userId, user.monthlyCredits, user.topupCredits)
+        .run();
+      if ((upd?.meta?.changes ?? 0) !== 1) throw new Error('INSUFFICIENT_CREDITS');
       await d1
         .prepare(
           'INSERT INTO credit_ledger (id, user_id, delta, bucket, balance_after, reason, ref_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
@@ -338,6 +343,7 @@ export const db = {
         .bind(crypto.randomUUID(), userId, -amount, bucketUsed, newBalance, 'ai_job', refId || '', Date.now())
         .run();
     } else {
+      await this.updateUser(userId, { monthlyCredits: monthly, topupCredits: topup });
       const state = loadLocal();
       state.ledger.unshift({
         id: crypto.randomUUID(),
@@ -397,6 +403,8 @@ export const db = {
     plan: PlanType;
     amountCents: number;
     orderId?: string;
+    provider?: string;
+    externalSubId?: string;
   }): Promise<{ deduplicated: boolean; credits: number; plan: PlanType }> {
     const user = await this.getUserById(input.userId);
     if (!user) throw new Error('USER_NOT_FOUND');
@@ -445,14 +453,15 @@ export const db = {
         const days = input.plan === 'studio' ? 365 : 30;
         await d1
           .prepare(
-            'INSERT INTO subscriptions (id, user_id, plan, status, provider, cancel_at_period_end, current_period_start, current_period_end, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)'
+            'INSERT INTO subscriptions (id, user_id, plan, status, provider, external_sub_id, cancel_at_period_end, current_period_start, current_period_end, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)'
           )
           .bind(
             crypto.randomUUID(),
             input.userId,
             input.plan,
             'active',
-            'lemonsqueezy',
+            input.provider || 'waffo',
+            input.externalSubId || '',
             now,
             now + days * 86400 * 1000,
             now,
@@ -524,7 +533,8 @@ export const db = {
         userId: input.userId,
         plan: input.plan,
         status: 'active',
-        provider: 'lemonsqueezy',
+        provider: input.provider || 'waffo',
+        externalSubId: input.externalSubId || '',
         cancelAtPeriodEnd: false,
         currentPeriodStart: now,
         currentPeriodEnd: now + days * 86400 * 1000,
@@ -565,6 +575,26 @@ export const db = {
     return order;
   },
 
+  async getOrderById(orderId: string): Promise<PaymentOrderRecord | undefined> {
+    const d1 = await getD1();
+    if (d1) {
+      const r = await d1.prepare('SELECT * FROM payment_orders WHERE id = ?').bind(orderId).first();
+      if (!r) return undefined;
+      return {
+        id: String(r.id),
+        userId: String(r.user_id),
+        plan: r.plan as PlanType,
+        amountCents: Number(r.amount_cents),
+        currency: String(r.currency),
+        status: r.status as 'pending' | 'paid' | 'refunded',
+        externalEventId: r.external_event_id ? String(r.external_event_id) : undefined,
+        createdAt: Number(r.created_at),
+        paidAt: r.paid_at ? Number(r.paid_at) : undefined,
+      };
+    }
+    return loadLocal().orders.find((o) => o.id === orderId);
+  },
+
   async getOrders(userId: string): Promise<PaymentOrderRecord[]> {
     const d1 = await getD1();
     if (d1) {
@@ -601,6 +631,7 @@ export const db = {
         plan: r.plan as 'pro' | 'studio',
         status: r.status as 'active' | 'canceled' | 'expired',
         provider: String(r.provider),
+        externalSubId: r.external_sub_id ? String(r.external_sub_id) : '',
         cancelAtPeriodEnd: Boolean(r.cancel_at_period_end),
         currentPeriodStart: Number(r.current_period_start),
         currentPeriodEnd: Number(r.current_period_end),
