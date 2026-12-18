@@ -3,17 +3,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BLOG_POSTS, getBlogPost } from '@/config/blog';
-import { LOCALES, SITE_NAME, SITE_URL, absoluteLocaleUrl, localePath, type Locale } from '@/config/site';
+import { SITE_NAME, SITE_URL, absoluteLocaleUrl, localePath, type Locale } from '@/config/site';
 import { JsonLd } from '@/components/seo/JsonLd';
 
 export function generateStaticParams() {
-  const params: { locale: string; slug: string }[] = [];
-  for (const locale of LOCALES) {
-    for (const post of BLOG_POSTS) {
-      params.push({ locale, slug: post.slug });
-    }
-  }
-  return params;
+  return BLOG_POSTS.map((post) => ({ locale: 'en', slug: post.slug }));
 }
 
 export async function generateMetadata({
@@ -21,14 +15,14 @@ export async function generateMetadata({
 }: {
   params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
-  const { locale, slug } = (await params) as { locale: Locale; slug: string };
+  const { slug } = (await params) as { locale: Locale; slug: string };
   const post = getBlogPost(slug);
   if (!post) return {};
   return {
     title: `${post.title} | ViewStep3D`,
     description: post.description,
     alternates: {
-      canonical: absoluteLocaleUrl(locale, `/blog/${slug}`),
+      canonical: absoluteLocaleUrl('en', `/blog/${slug}`),
     },
   };
 }

@@ -45,6 +45,18 @@ export function middleware(req: NextRequest) {
       url.pathname = stripped;
       return NextResponse.redirect(url, 308);
     }
+    // Redirect non-English prefixes on English-only pages (blog, legal, contact) to canonical English URL
+    const withoutLocale = pathname.replace(/^\/(de|ja|zh|es|fr)(?=\/|$)/, '') || '/';
+    if (
+      withoutLocale === '/blog' ||
+      withoutLocale.startsWith('/blog/') ||
+      withoutLocale === '/contact' ||
+      withoutLocale.startsWith('/legal/')
+    ) {
+      const url = req.nextUrl.clone();
+      url.pathname = withoutLocale;
+      return NextResponse.redirect(url, 308);
+    }
     return NextResponse.next();
   }
 

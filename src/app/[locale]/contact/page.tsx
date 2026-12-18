@@ -4,17 +4,12 @@ import Link from 'next/link';
 import { AlertTriangle, Mail, MessageSquare, ShieldCheck } from 'lucide-react';
 import { SITE_NAME, absoluteLocaleUrl, localePath, type Locale } from '@/config/site';
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}): Promise<Metadata> {
-  const { locale } = (await params) as { locale: Locale };
+export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `Contact, Support & Abuse Reporting | ${SITE_NAME}`,
     description:
       'Contact ViewStep3D for billing support, enterprise API access, abuse reports, or likeness and copyright takedown requests.',
-    alternates: { canonical: absoluteLocaleUrl(locale, '/contact') },
+    alternates: { canonical: absoluteLocaleUrl('en', '/contact') },
   };
 }
 

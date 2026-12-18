@@ -2,32 +2,19 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
-  LOCALES,
   SITE_NAME,
   absoluteLocaleUrl,
   localePath,
   type Locale,
 } from '@/config/site';
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}): Promise<Metadata> {
-  const { locale } = (await params) as { locale: Locale };
-  const languages: Record<string, string> = {};
-  for (const loc of LOCALES) {
-    languages[loc] = absoluteLocaleUrl(loc, '/legal/terms-of-service');
-  }
-  languages['x-default'] = absoluteLocaleUrl('en', '/legal/terms-of-service');
-
+export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `Terms of Service | ${SITE_NAME}`,
     description:
       'Terms and conditions for using ViewStep3D browser CAD tools, AI 3D services, acceptable use rules, and likeness authorization requirements.',
     alternates: {
-      canonical: absoluteLocaleUrl(locale, '/legal/terms-of-service'),
-      languages,
+      canonical: absoluteLocaleUrl('en', '/legal/terms-of-service'),
     },
   };
 }

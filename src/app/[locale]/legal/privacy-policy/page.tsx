@@ -2,32 +2,19 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
-  LOCALES,
   SITE_NAME,
   absoluteLocaleUrl,
   localePath,
   type Locale,
 } from '@/config/site';
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}): Promise<Metadata> {
-  const { locale } = (await params) as { locale: Locale };
-  const languages: Record<string, string> = {};
-  for (const loc of LOCALES) {
-    languages[loc] = absoluteLocaleUrl(loc, '/legal/privacy-policy');
-  }
-  languages['x-default'] = absoluteLocaleUrl('en', '/legal/privacy-policy');
-
+export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `Privacy Policy | ${SITE_NAME}`,
     description:
       'How ViewStep3D handles local CAD files, AI generation assets, likeness authorization, prompt safety screening, and account data.',
     alternates: {
-      canonical: absoluteLocaleUrl(locale, '/legal/privacy-policy'),
-      languages,
+      canonical: absoluteLocaleUrl('en', '/legal/privacy-policy'),
     },
   };
 }
