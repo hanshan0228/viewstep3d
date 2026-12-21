@@ -909,7 +909,7 @@ export function ModelViewer({
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
         <span className="text-slate-600">{dict.viewer.noModelPrompt}</span>
         <a
-          href={localePath(locale, '/ai/image-to-3d')}
+          href="/ai/image-to-3d"
           className="font-medium text-indigo-600 hover:text-indigo-700"
         >
           {dict.viewer.noModelCta} →

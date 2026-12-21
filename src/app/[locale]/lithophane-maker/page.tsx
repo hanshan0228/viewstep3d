@@ -85,21 +85,67 @@ export default function LithophaneMakerPage() {
     const imgData = ctx.getImageData(0, 0, w, h).data;
 
     const heightMm = (widthMm * h) / Math.max(w, 1);
-    const geom = new THREE.PlaneGeometry(widthMm, heightMm, w - 1, h - 1);
-    const pos = geom.attributes.position;
+    const halfW = widthMm / 2;
+    const halfH = heightMm / 2;
+    const n = w * h;
 
-    for (let i = 0; i < pos.count; i++) {
-      const ix = i % w;
-      const iy = Math.floor(i / w);
-      const pixelIdx = (iy * w + ix) * 4;
-      const r = imgData[pixelIdx] || 0;
-      const g = imgData[pixelIdx + 1] || 0;
-      const b = imgData[pixelIdx + 2] || 0;
-      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      // Darker pixels = thicker material; brighter pixels = thinner (more light passes)
-      const z = maxThick - lum * (maxThick - minThick);
-      pos.setZ(i, z);
+    // Build watertight solid BufferGeometry: front relief surface + flat back (z=0) + 4 side walls
+    const positions = new Float32Array(n * 2 * 3);
+    for (let iy = 0; iy < h; iy++) {
+      const y = halfH - (iy / Math.max(h - 1, 1)) * heightMm;
+      for (let ix = 0; ix < w; ix++) {
+        const x = -halfW + (ix / Math.max(w - 1, 1)) * widthMm;
+        const idx = iy * w + ix;
+        const p = idx * 4;
+        const lum = (0.299 * (imgData[p] || 0) + 0.587 * (imgData[p + 1] || 0) + 0.114 * (imgData[p + 2] || 0)) / 255;
+        const z = maxThick - lum * (maxThick - minThick);
+
+        // Front vertex [0 .. n-1]
+        positions[idx * 3] = x;
+        positions[idx * 3 + 1] = y;
+        positions[idx * 3 + 2] = z;
+
+        // Back vertex [n .. 2n-1] at z = 0
+        const bIdx = n + idx;
+        positions[bIdx * 3] = x;
+        positions[bIdx * 3 + 1] = y;
+        positions[bIdx * 3 + 2] = 0;
+      }
     }
+
+    const indices: number[] = [];
+    // Front & back faces
+    for (let iy = 0; iy < h - 1; iy++) {
+      for (let ix = 0; ix < w - 1; ix++) {
+        const a = iy * w + ix;
+        const b = a + 1;
+        const c = a + w;
+        const d = c + 1;
+        // Front (+Z outward)
+        indices.push(a, c, b, b, c, d);
+        // Back (-Z outward)
+        const ba = n + a, bb = n + b, bc = n + c, bd = n + d;
+        indices.push(ba, bb, bc, bb, bd, bc);
+      }
+    }
+    // Top wall (iy = 0, +Y outward) & Bottom wall (iy = h-1, -Y outward)
+    for (let ix = 0; ix < w - 1; ix++) {
+      const t0 = ix, t1 = ix + 1;
+      indices.push(t0, t1, n + t0, t1, n + t1, n + t0);
+      const b0 = (h - 1) * w + ix, b1 = b0 + 1;
+      indices.push(b0, n + b0, b1, b1, n + b0, n + b1);
+    }
+    // Left wall (ix = 0, -X outward) & Right wall (ix = w-1, +X outward)
+    for (let iy = 0; iy < h - 1; iy++) {
+      const l0 = iy * w, l1 = (iy + 1) * w;
+      indices.push(l0, n + l0, l1, l1, n + l0, n + l1);
+      const r0 = iy * w + (w - 1), r1 = (iy + 1) * w + (w - 1);
+      indices.push(r0, r1, n + r0, r1, n + r1, n + r0);
+    }
+
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geom.setIndex(indices);
     geom.computeVertexNormals();
 
     if (meshRef.current) {
@@ -112,7 +158,6 @@ export default function LithophaneMakerPage() {
       color: 0xf8fafc,
       roughness: 0.45,
       metalness: 0.05,
-      side: THREE.DoubleSide,
     });
     const mesh = new THREE.Mesh(geom, mat);
     scene.add(mesh);
@@ -224,14 +269,14 @@ export default function LithophaneMakerPage() {
               I confirm any photo I upload is my own or I have explicit authorization from the rights
               holder and depicted person(s) per our{' '}
               <Link
-                href={localePath(locale, '/legal/acceptable-use-policy')}
+                href="/legal/acceptable-use-policy"
                 className="font-medium text-indigo-600 underline"
               >
                 Acceptable Use Policy
               </Link>{' '}
               &amp;{' '}
               <Link
-                href={localePath(locale, '/legal/terms-of-service')}
+                href="/legal/terms-of-service"
                 className="font-medium text-indigo-600 underline"
               >
                 Terms

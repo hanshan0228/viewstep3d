@@ -184,7 +184,24 @@ export const TOOLS: ToolConfig[] = [
       'Handles NURBS surfaces and trimmed CAD geometry.',
       '100% client-side privacy for industrial tooling and mold files.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Why can’t macOS Preview or Finder Quick Look open .STEP files?',
+        a: 'macOS Quick Look supports USDZ and basic OBJ meshes, but does not include an ISO 10303 B-Rep geometry kernel. ViewStep3D runs Open CASCADE in WebAssembly inside Safari or Chrome so you can open .step and .stp files on Mac without installing Parallels or Windows.',
+      },
+      {
+        q: 'Does it work natively on M1, M2, M3, and M4 Apple Silicon Macs?',
+        a: 'Yes. The WebAssembly CAD engine executes natively on Apple Silicon in an isolated Web Worker and uses Metal-backed WebGL for smooth orbiting even on multi-part assemblies.',
+      },
+      {
+        q: 'Can I open a STEP email attachment on an iPad or iPhone?',
+        a: 'Yes. Save the .step or .stp attachment to Apple Files, open this page in Safari, and select the file to inspect dimensions or export STL/GLB directly on iOS/iPadOS.',
+      },
+      {
+        q: 'Are my proprietary CAD files uploaded to any server?',
+        a: 'Never. All parsing happens locally inside your Mac browser tab, making it safe for NDA-protected mechanical drawings.',
+      },
+    ],
     relatedSlugs: ['step-viewer', 'stp-viewer', 'step-to-stl'],
   },
   {
@@ -333,7 +350,24 @@ export const TOOLS: ToolConfig[] = [
       'Runs smoothly on M1/M2/M3/M4 Apple Silicon via WebAssembly & WebGL.',
       'Files stay 100% local on your Mac.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Why can’t macOS Preview or Finder Quick Look open .STEP files?',
+        a: 'macOS Quick Look supports USDZ and basic OBJ meshes, but does not include an ISO 10303 B-Rep geometry kernel. ViewStep3D runs Open CASCADE in WebAssembly inside Safari or Chrome so you can open .step and .stp files on Mac without installing Parallels or Windows.',
+      },
+      {
+        q: 'Does it work natively on M1, M2, M3, and M4 Apple Silicon Macs?',
+        a: 'Yes. The WebAssembly CAD engine executes natively on Apple Silicon in an isolated Web Worker and uses Metal-backed WebGL for smooth orbiting even on multi-part assemblies.',
+      },
+      {
+        q: 'Can I open a STEP email attachment on an iPad or iPhone?',
+        a: 'Yes. Save the .step or .stp attachment to Apple Files, open this page in Safari, and select the file to inspect dimensions or export STL/GLB directly on iOS/iPadOS.',
+      },
+      {
+        q: 'Are my proprietary CAD files uploaded to any server?',
+        a: 'Never. All parsing happens locally inside your Mac browser tab, making it safe for NDA-protected mechanical drawings.',
+      },
+    ],
     relatedSlugs: ['step-viewer', 'stp-viewer', 'step-to-stl'],
   },
   {
@@ -882,7 +916,24 @@ export const TOOLS: ToolConfig[] = [
       'Millimeter-accurate bounding box and section inspection.',
       'Zero file uploads — safe for proprietary engineering drawings.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Why can’t macOS Preview or Finder Quick Look open .STEP files?',
+        a: 'macOS Quick Look supports USDZ and basic OBJ meshes, but does not include an ISO 10303 B-Rep geometry kernel. ViewStep3D runs Open CASCADE in WebAssembly inside Safari or Chrome so you can open .step and .stp files on Mac without installing Parallels or Windows.',
+      },
+      {
+        q: 'Does it work natively on M1, M2, M3, and M4 Apple Silicon Macs?',
+        a: 'Yes. The WebAssembly CAD engine executes natively on Apple Silicon in an isolated Web Worker and uses Metal-backed WebGL for smooth orbiting even on multi-part assemblies.',
+      },
+      {
+        q: 'Can I open a STEP email attachment on an iPad or iPhone?',
+        a: 'Yes. Save the .step or .stp attachment to Apple Files, open this page in Safari, and select the file to inspect dimensions or export STL/GLB directly on iOS/iPadOS.',
+      },
+      {
+        q: 'Are my proprietary CAD files uploaded to any server?',
+        a: 'Never. All parsing happens locally inside your Mac browser tab, making it safe for NDA-protected mechanical drawings.',
+      },
+    ],
     relatedSlugs: ['step-viewer', 'stp-viewer', 'step-to-stl'],
   },
   {
@@ -907,7 +958,24 @@ export const TOOLS: ToolConfig[] = [
       'Zero installation and zero cloud uploads.',
       'Supports STEP AP203, AP214, and AP242.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Can I open a SolidWorks or Fusion 360 STEP file without paying for a CAD license?',
+        a: 'Yes. Procurement teams, CNC buyers, and clients can drop any .step or .stp export directly into the browser to inspect assemblies, hide covers, and verify dimensions with zero CAD software installed.',
+      },
+      {
+        q: 'How is this different from desktop viewers like eDrawings or FreeCAD?',
+        a: 'Desktop viewers require 1–4 GB downloads, admin installation rights, and frequent updates. ViewStep3D opens instantaneously in Chrome, Edge, or Safari with zero installation.',
+      },
+      {
+        q: 'Can I check part measurements before sending a STEP file to a machine shop?',
+        a: 'Yes. The inspector calculates exact X/Y/Z bounding box dimensions in mm or inches, surface area, and estimated solid volume locally.',
+      },
+      {
+        q: 'Does it work on company-managed laptops or Chromebooks?',
+        a: 'Yes. Because nothing is installed and no files leave your browser tab, it works cleanly on locked-down corporate Windows laptops, Macs, and Chromebooks.',
+      },
+    ],
     relatedSlugs: ['step-viewer', 'mac-step-viewer', 'cad-viewer'],
   },
   {
@@ -932,7 +1000,24 @@ export const TOOLS: ToolConfig[] = [
       'Supports AP203, AP214, and AP242 STEP assemblies up to 100 MB.',
       'Instant cross-section slicing and millimeter bounding-box inspection.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'How is an online STEP viewer safe for confidential NDA drawings?',
+        a: 'Unlike cloud viewers that upload your STEP file to remote AWS/Azure servers for conversion, ViewStep3D runs the Open CASCADE kernel locally inside your browser tab via WebAssembly. You can even disconnect Wi-Fi after the page loads and it still works.',
+      },
+      {
+        q: 'What is the maximum STEP file size supported online?',
+        a: 'You can inspect .step and .stp assemblies up to 100 MB locally. Large assemblies tessellate in a background Web Worker so the browser tab stays responsive.',
+      },
+      {
+        q: 'Can I slice cross-sections and inspect internal geometry online?',
+        a: 'Yes. Toggle the Section Plane control in the toolbar to cut through enclosures and inspect internal wall thickness, ribs, and clearances.',
+      },
+      {
+        q: 'Can I convert the STEP file to STL or GLB right after viewing?',
+        a: 'Yes. Click STL, OBJ, or GLB in the right-hand export panel to download the converted mesh immediately without re-uploading.',
+      },
+    ],
     relatedSlugs: ['step-viewer', 'view-step-without-cad', 'measure-step-file', 'step-to-stl'],
   },
   {
@@ -957,7 +1042,24 @@ export const TOOLS: ToolConfig[] = [
       'Runs Open CASCADE WebAssembly locally on Windows CPU/GPU.',
       'Supports STEP, STP, STL, IGES, OBJ, GLB, and 3MF.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Can Windows 11 3D Viewer open .STEP or .STP files natively?',
+        a: 'No. Microsoft 3D Viewer only opens mesh formats like STL, OBJ, and 3MF—it cannot read ISO 10303 STEP/STP CAD solids. ViewStep3D opens STEP, STP, IGES, and STL directly in Edge or Chrome on Windows 10/11.',
+      },
+      {
+        q: 'Do I need Windows administrator privileges to use this viewer?',
+        a: 'No. There is no .exe or .msi installer, making it ideal for corporate IT-managed Windows PCs where installing FreeCAD or eDrawings is blocked.',
+      },
+      {
+        q: 'Does it support GPU hardware acceleration on Windows?',
+        a: 'Yes. WebGL rendering uses your Windows GPU (Direct3D/ANGLE) for smooth 60 FPS rotation, while Open CASCADE WebAssembly parses B-Rep solids on a background CPU thread.',
+      },
+      {
+        q: 'Can I convert a STEP file to STL for 3D printing on Windows?',
+        a: 'Yes. Drop your .step file into the viewport and click STL to export a clean binary STL ready for Bambu Studio, PrusaSlicer, or Cura.',
+      },
+    ],
     relatedSlugs: ['step-viewer', 'stl-viewer', 'mac-step-viewer', 'view-step-file-online'],
   },
   {

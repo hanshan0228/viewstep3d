@@ -40,7 +40,9 @@ export default function LoginPage() {
       try {
         sessionStorage.removeItem('vs_auth_state');
       } catch {}
-      window.location.href = '/dashboard';
+      const rawNext = new URLSearchParams(window.location.search).get('next') || '';
+      const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard';
+      window.location.href = safeNext;
     } catch {
       setError('Network error. Please try again.');
     } finally {

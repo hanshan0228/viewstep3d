@@ -27,7 +27,8 @@ export function DownloadGateModal({
         body: JSON.stringify({ plan }),
       });
       if (res.status === 401) {
-        window.location.href = '/login';
+        const nextUrl = encodeURIComponent(window.location.pathname + window.location.search);
+        window.location.href = `/login?next=${nextUrl}`;
         return;
       }
       const data = await res.json();
