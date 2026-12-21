@@ -131,6 +131,10 @@ export default function ImageTo3DPage() {
   }, [status, previewModelUrl]);
 
   async function handleGenerate() {
+    if (!selectedFile) {
+      setError('Please upload a reference image (PNG, JPG, or WebP) first.');
+      return;
+    }
     if (!rightsConfirmed) {
       setError('Please confirm image ownership/authorization and Acceptable Use Policy compliance.');
       return;
@@ -198,10 +202,12 @@ export default function ImageTo3DPage() {
     }
     if (res.ok) {
       const blob = await res.blob();
+      const disp = res.headers.get('content-disposition') || '';
+      const nameMatch = disp.match(/filename="([^"]+)"/i);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `viewstep3d-${jobId}.stl`;
+      a.download = nameMatch?.[1] || `viewstep3d-${jobId}.glb`;
       a.click();
       URL.revokeObjectURL(url);
     }

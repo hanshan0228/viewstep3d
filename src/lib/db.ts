@@ -49,7 +49,7 @@ export interface CreditLedgerRecord {
   delta: number;
   bucket: 'monthly' | 'topup';
   balanceAfter: number;
-  reason: 'signup_bonus' | 'ai_job' | 'purchase' | 'monthly_reset' | 'refund_rollback';
+  reason: 'signup_bonus' | 'ai_job' | 'purchase' | 'monthly_reset' | 'refund_rollback' | 'admin_adjust';
   refId?: string;
   createdAt: number;
 }
@@ -260,11 +260,12 @@ export const db = {
       const merged = { ...existing, ...patch, updatedAt: Date.now() };
       await d1
         .prepare(
-          'UPDATE users SET name = ?, password_hash = ?, plan = ?, monthly_credits = ?, topup_credits = ?, updated_at = ? WHERE id = ?'
+          'UPDATE users SET name = ?, password_hash = ?, role = ?, plan = ?, monthly_credits = ?, topup_credits = ?, updated_at = ? WHERE id = ?'
         )
         .bind(
           merged.name,
           merged.passwordHash,
+          merged.role,
           merged.plan,
           merged.monthlyCredits,
           merged.topupCredits,
@@ -903,47 +904,336 @@ export const db = {
     return next;
   },
 
-  async getAdminOverview() {
+  async adminAdjustUserCredits(
+    userId: string,
+    delta: number,
+    note?: string
+  ): Promise<UserRecord | undefined> {
+    const user = await this.getUserById(userId);
+    if (!user) return undefined;
+    const nextTopup = Math.max(0, user.topupCredits + delta);
+    const actualDelta = nextTopup - user.topupCredits;
+    const updated = await this.updateUser(userId, { topupCredits: nextTopup });
+    if (!updated) return undefined;
+    if (actualDelta !== 0) {
+      const balanceAfter = updated.monthlyCredits + updated.topupCredits;
+      const now = Date.now();
+      const refId = (note || 'admin').slice(0, 120);
+      const d1 = await getD1();
+      if (d1) {
+        await d1
+          .prepare(
+            'INSERT INTO credit_ledger (id, user_id, delta, bucket, balance_after, reason, ref_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+          )
+          .bind(crypto.randomUUID(), userId, actualDelta, 'topup', balanceAfter, 'admin_adjust', refId, now)
+          .run();
+      } else {
+        const state = loadLocal();
+        state.ledger.unshift({
+          id: crypto.randomUUID(),
+          userId,
+          delta: actualDelta,
+          bucket: 'topup',
+          balanceAfter,
+          reason: 'admin_adjust',
+          refId,
+          createdAt: now,
+        });
+        saveLocal(state);
+      }
+    }
+    return updated;
+  },
+
+  async adminRefundJob(jobId: string): Promise<{ ok: boolean; error?: string; refundedCredits?: number }> {
+    const job = await this.getJob(jobId);
+    if (!job) return { ok: false, error: 'Job not found' };
+    if (job.status === 'completed') {
+      return { ok: false, error: 'Completed jobs cannot be refunded automatically' };
+    }
+    if (job.costCredits <= 0) {
+      return { ok: false, error: 'Job has no credit cost to refund' };
+    }
+
     const d1 = await getD1();
     if (d1) {
-      const usersRes = await d1
-        .prepare('SELECT id, email, name, role, plan, monthly_credits, topup_credits, created_at FROM users ORDER BY created_at DESC LIMIT 100')
+      const dup = await d1
+        .prepare("SELECT id FROM credit_ledger WHERE reason = 'refund_rollback' AND ref_id = ? LIMIT 1")
+        .bind(jobId)
+        .first();
+      if (dup) return { ok: false, error: 'Job has already been refunded' };
+      if (job.status === 'processing' || job.status === 'pending') {
+        await d1
+          .prepare("UPDATE ai_jobs SET status = 'failed', updated_at = ? WHERE id = ?")
+          .bind(Date.now(), jobId)
+          .run();
+      }
+      await this.refundCredits(job.userId, job.costCredits, jobId);
+      return { ok: true, refundedCredits: job.costCredits };
+    }
+
+    const state = loadLocal();
+    if (state.ledger.some((l) => l.reason === 'refund_rollback' && l.refId === jobId)) {
+      return { ok: false, error: 'Job has already been refunded' };
+    }
+    if (job.status === 'processing' || job.status === 'pending') {
+      await this.updateJob(jobId, { status: 'failed' });
+    }
+    await this.refundCredits(job.userId, job.costCredits, jobId);
+    return { ok: true, refundedCredits: job.costCredits };
+  },
+
+  async getAdminUserDetail(userId: string) {
+    const user = await this.getUserById(userId);
+    if (!user) return undefined;
+    const [jobs, orders, ledger] = await Promise.all([
+      this.getJobsByUser(userId),
+      this.getOrders(userId),
+      this.getLedger(userId),
+    ]);
+    const d1 = await getD1();
+    let subscriptions: SubscriptionRecord[] = [];
+    if (d1) {
+      const subRes = await d1
+        .prepare('SELECT * FROM subscriptions WHERE user_id = ? ORDER BY created_at DESC LIMIT 20')
+        .bind(userId)
         .all();
-      const jobsCnt = await d1.prepare('SELECT COUNT(*) as c FROM ai_jobs').first<{ c: number }>();
-      const revRes = await d1
-        .prepare("SELECT COALESCE(SUM(amount_cents), 0) as total FROM payment_orders WHERE status = 'paid'")
-        .first<{ total: number }>();
+      subscriptions = (subRes.results || []).map((r) => ({
+        id: String(r.id),
+        userId: String(r.user_id),
+        plan: r.plan as 'pro' | 'studio',
+        status: r.status as 'active' | 'canceled' | 'expired',
+        provider: String(r.provider),
+        externalSubId: r.external_sub_id ? String(r.external_sub_id) : '',
+        cancelAtPeriodEnd: Boolean(r.cancel_at_period_end),
+        currentPeriodStart: Number(r.current_period_start),
+        currentPeriodEnd: Number(r.current_period_end),
+        createdAt: Number(r.created_at),
+        updatedAt: Number(r.updated_at),
+      }));
+    } else {
+      subscriptions = loadLocal().subscriptions.filter((s) => s.userId === userId).slice(0, 20);
+    }
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        plan: user.plan,
+        monthlyCredits: user.monthlyCredits,
+        topupCredits: user.topupCredits,
+        credits: user.monthlyCredits + user.topupCredits,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+      },
+      jobs,
+      orders,
+      subscriptions,
+      ledger,
+    };
+  },
+
+  async getAdminOverview(includeDetails = false) {
+    const d1 = await getD1();
+    const sevenDaysAgo = Date.now() - 7 * 86400 * 1000;
+    if (d1) {
+      const [userAgg, usersRes, jobAgg, revAgg, subAgg, spentAgg] = await Promise.all([
+        d1
+          .prepare(
+            `SELECT
+              COUNT(*) as total_users,
+              COALESCE(SUM(CASE WHEN plan IN ('pro', 'studio') THEN 1 ELSE 0 END), 0) as pro_users,
+              COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) as new_users_7d
+             FROM users`
+          )
+          .bind(sevenDaysAgo)
+          .first<{ total_users: number; pro_users: number; new_users_7d: number }>(),
+        d1
+          .prepare(
+            'SELECT id, email, name, role, plan, monthly_credits, topup_credits, created_at FROM users ORDER BY created_at DESC LIMIT 200'
+          )
+          .all(),
+        d1
+          .prepare(
+            `SELECT
+              COUNT(*) as total_jobs,
+              COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) as completed_jobs,
+              COALESCE(SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END), 0) as failed_jobs,
+              COALESCE(SUM(CASE WHEN status IN ('pending', 'processing') THEN 1 ELSE 0 END), 0) as processing_jobs
+             FROM ai_jobs`
+          )
+          .first<{
+            total_jobs: number;
+            completed_jobs: number;
+            failed_jobs: number;
+            processing_jobs: number;
+          }>(),
+        d1
+          .prepare(
+            `SELECT
+              COALESCE(SUM(CASE WHEN status = 'paid' THEN amount_cents ELSE 0 END), 0) as total_cents,
+              COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) as paid_orders
+             FROM payment_orders`
+          )
+          .first<{ total_cents: number; paid_orders: number }>(),
+        d1
+          .prepare("SELECT COUNT(*) as c FROM subscriptions WHERE status = 'active'")
+          .first<{ c: number }>(),
+        d1
+          .prepare("SELECT COALESCE(SUM(ABS(delta)), 0) as spent FROM credit_ledger WHERE delta < 0")
+          .first<{ spent: number }>(),
+      ]);
+
       const users = (usersRes.results || []).map((r) => ({
         id: String(r.id),
         email: String(r.email),
         name: String(r.name || ''),
         role: String(r.role || 'user'),
         plan: String(r.plan || 'free'),
+        monthlyCredits: Number(r.monthly_credits || 0),
+        topupCredits: Number(r.topup_credits || 0),
         credits: Number(r.monthly_credits || 0) + Number(r.topup_credits || 0),
         createdAt: Number(r.created_at),
       }));
-      return {
+
+      const base = {
         stats: {
-          totalUsers: users.length,
-          proUsers: users.filter((u) => u.plan === 'pro' || u.plan === 'studio').length,
-          totalJobs: Number(jobsCnt?.c || 0),
-          totalRevenueUsd: (Number(revRes?.total || 0) / 100).toFixed(2),
+          totalUsers: Number(userAgg?.total_users || 0),
+          proUsers: Number(userAgg?.pro_users || 0),
+          newUsers7d: Number(userAgg?.new_users_7d || 0),
+          totalJobs: Number(jobAgg?.total_jobs || 0),
+          completedJobs: Number(jobAgg?.completed_jobs || 0),
+          failedJobs: Number(jobAgg?.failed_jobs || 0),
+          processingJobs: Number(jobAgg?.processing_jobs || 0),
+          totalRevenueUsd: (Number(revAgg?.total_cents || 0) / 100).toFixed(2),
+          paidOrders: Number(revAgg?.paid_orders || 0),
+          activeSubscriptions: Number(subAgg?.c || 0),
+          totalCreditsSpent: Number(spentAgg?.spent || 0),
         },
         users,
+      };
+
+      if (!includeDetails) return base;
+
+      const [jobsRes, ordersRes, subsRes, ledgerRes] = await Promise.all([
+        d1
+          .prepare(
+            `SELECT j.id, j.user_id, u.email as user_email, j.job_type, j.provider, j.status, j.prompt, j.cost_credits, j.preview_url, j.created_at, j.updated_at,
+                    EXISTS(SELECT 1 FROM credit_ledger l WHERE l.reason = 'refund_rollback' AND l.ref_id = j.id) as refunded
+             FROM ai_jobs j
+             LEFT JOIN users u ON u.id = j.user_id
+             ORDER BY j.created_at DESC
+             LIMIT 100`
+          )
+          .all(),
+        d1
+          .prepare(
+            `SELECT o.id, o.user_id, u.email as user_email, o.plan, o.amount_cents, o.currency, o.status, o.external_event_id, o.created_at, o.paid_at
+             FROM payment_orders o
+             LEFT JOIN users u ON u.id = o.user_id
+             ORDER BY o.created_at DESC
+             LIMIT 100`
+          )
+          .all(),
+        d1
+          .prepare(
+            `SELECT s.id, s.user_id, u.email as user_email, s.plan, s.status, s.provider, s.external_sub_id, s.cancel_at_period_end, s.current_period_start, s.current_period_end, s.created_at
+             FROM subscriptions s
+             LEFT JOIN users u ON u.id = s.user_id
+             ORDER BY s.created_at DESC
+             LIMIT 100`
+          )
+          .all(),
+        d1
+          .prepare(
+            `SELECT l.id, l.user_id, u.email as user_email, l.delta, l.bucket, l.balance_after, l.reason, l.ref_id, l.created_at
+             FROM credit_ledger l
+             LEFT JOIN users u ON u.id = l.user_id
+             ORDER BY l.created_at DESC
+             LIMIT 100`
+          )
+          .all(),
+      ]);
+
+      return {
+        ...base,
+        jobs: (jobsRes.results || []).map((r) => ({
+          id: String(r.id),
+          userId: String(r.user_id),
+          userEmail: String(r.user_email || ''),
+          jobType: String(r.job_type),
+          provider: String(r.provider),
+          status: String(r.status),
+          prompt: r.prompt ? String(r.prompt) : '',
+          costCredits: Number(r.cost_credits || 0),
+          previewUrl: r.preview_url ? String(r.preview_url) : '',
+          refunded: Boolean(r.refunded),
+          createdAt: Number(r.created_at),
+          updatedAt: Number(r.updated_at),
+        })),
+        orders: (ordersRes.results || []).map((r) => ({
+          id: String(r.id),
+          userId: String(r.user_id),
+          userEmail: String(r.user_email || ''),
+          plan: String(r.plan),
+          amountCents: Number(r.amount_cents || 0),
+          currency: String(r.currency || 'USD'),
+          status: String(r.status),
+          externalEventId: r.external_event_id ? String(r.external_event_id) : '',
+          createdAt: Number(r.created_at),
+          paidAt: r.paid_at ? Number(r.paid_at) : null,
+        })),
+        subscriptions: (subsRes.results || []).map((r) => ({
+          id: String(r.id),
+          userId: String(r.user_id),
+          userEmail: String(r.user_email || ''),
+          plan: String(r.plan),
+          status: String(r.status),
+          provider: String(r.provider || ''),
+          externalSubId: r.external_sub_id ? String(r.external_sub_id) : '',
+          cancelAtPeriodEnd: Boolean(r.cancel_at_period_end),
+          currentPeriodStart: Number(r.current_period_start),
+          currentPeriodEnd: Number(r.current_period_end),
+          createdAt: Number(r.created_at),
+        })),
+        ledger: (ledgerRes.results || []).map((r) => ({
+          id: String(r.id),
+          userId: String(r.user_id),
+          userEmail: String(r.user_email || ''),
+          delta: Number(r.delta || 0),
+          bucket: String(r.bucket || 'topup'),
+          balanceAfter: Number(r.balance_after || 0),
+          reason: String(r.reason || ''),
+          refId: r.ref_id ? String(r.ref_id) : '',
+          createdAt: Number(r.created_at),
+        })),
       };
     }
 
     const state = loadLocal();
-    const totalRevenueCents = state.orders
-      .filter((o) => o.status === 'paid')
-      .reduce((acc, o) => acc + o.amountCents, 0);
+    const userById = new Map(state.users.map((u) => [u.id, u.email]));
+    const paidOrdersList = state.orders.filter((o) => o.status === 'paid');
+    const totalRevenueCents = paidOrdersList.reduce((acc, o) => acc + o.amountCents, 0);
+    const refundedJobIds = new Set(
+      state.ledger.filter((l) => l.reason === 'refund_rollback' && l.refId).map((l) => l.refId!)
+    );
 
-    return {
+    const base = {
       stats: {
         totalUsers: state.users.length,
         proUsers: state.users.filter((u) => u.plan === 'pro' || u.plan === 'studio').length,
+        newUsers7d: state.users.filter((u) => u.createdAt >= sevenDaysAgo).length,
         totalJobs: state.jobs.length,
+        completedJobs: state.jobs.filter((j) => j.status === 'completed').length,
+        failedJobs: state.jobs.filter((j) => j.status === 'failed').length,
+        processingJobs: state.jobs.filter((j) => j.status === 'processing' || j.status === 'pending').length,
         totalRevenueUsd: (totalRevenueCents / 100).toFixed(2),
+        paidOrders: paidOrdersList.length,
+        activeSubscriptions: state.subscriptions.filter((s) => s.status === 'active').length,
+        totalCreditsSpent: state.ledger
+          .filter((l) => l.delta < 0)
+          .reduce((acc, l) => acc + Math.abs(l.delta), 0),
       },
       users: state.users.map((u) => ({
         id: u.id,
@@ -951,8 +1241,66 @@ export const db = {
         name: u.name,
         role: u.role,
         plan: u.plan,
+        monthlyCredits: u.monthlyCredits,
+        topupCredits: u.topupCredits,
         credits: u.monthlyCredits + u.topupCredits,
         createdAt: u.createdAt,
+      })),
+    };
+
+    if (!includeDetails) return base;
+
+    return {
+      ...base,
+      jobs: state.jobs.slice(0, 100).map((j) => ({
+        id: j.id,
+        userId: j.userId,
+        userEmail: userById.get(j.userId) || '',
+        jobType: j.jobType,
+        provider: j.provider,
+        status: j.status,
+        prompt: j.prompt || '',
+        costCredits: j.costCredits,
+        previewUrl: j.previewUrl || '',
+        refunded: refundedJobIds.has(j.id),
+        createdAt: j.createdAt,
+        updatedAt: j.updatedAt,
+      })),
+      orders: state.orders.slice(0, 100).map((o) => ({
+        id: o.id,
+        userId: o.userId,
+        userEmail: userById.get(o.userId) || '',
+        plan: o.plan,
+        amountCents: o.amountCents,
+        currency: o.currency,
+        status: o.status,
+        externalEventId: o.externalEventId || '',
+        createdAt: o.createdAt,
+        paidAt: o.paidAt || null,
+      })),
+      subscriptions: state.subscriptions.slice(0, 100).map((s) => ({
+        id: s.id,
+        userId: s.userId,
+        userEmail: userById.get(s.userId) || '',
+        plan: s.plan,
+        status: s.status,
+        provider: s.provider,
+        externalSubId: s.externalSubId || '',
+        cancelAtPeriodEnd: s.cancelAtPeriodEnd,
+        currentPeriodStart: s.currentPeriodStart,
+        currentPeriodEnd: s.currentPeriodEnd,
+        createdAt: s.createdAt,
+      })),
+      ledger: state.ledger.slice(0, 100).map((l) => ({
+        id: l.id,
+        userId: l.userId,
+        userEmail: userById.get(l.userId) || '',
+        delta: l.delta,
+        bucket: l.bucket,
+        balanceAfter: l.balanceAfter,
+        reason: l.reason,
+        refId: l.refId || '',
+        createdAt: l.createdAt,
       })),
     };
   },

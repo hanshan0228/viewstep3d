@@ -39,7 +39,12 @@ export async function POST(req: NextRequest) {
       await cancelPayPalSubscription(cfg, existing.externalSubId);
     }
   } catch (err) {
-    console.error('[subscription cancel remote sync]', err instanceof Error ? err.message : err);
+    const detail = err instanceof Error ? err.message : 'Remote cancellation failed';
+    console.error('[subscription cancel remote sync]', detail);
+    return NextResponse.json(
+      { error: `Failed to sync cancellation with payment provider (${detail}). Please try again or contact support.` },
+      { status: 502 }
+    );
   }
 
   const updated = await db.toggleCancelSubscription(user.id, isCancel);

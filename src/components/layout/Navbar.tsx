@@ -71,27 +71,27 @@ export function Navbar({ locale, dict }: NavbarProps) {
               {dict.nav.converter}
             </Link>
             <Link
-              href={localePath(locale, '/ai/cad-ai')}
+              href="/ai/cad-ai"
               className="flex items-center gap-1 text-emerald-600 transition hover:text-emerald-700"
             >
               <Sparkles className="h-3.5 w-3.5" />
               CAD AI
             </Link>
             <Link
-              href={localePath(locale, '/ai/image-to-3d')}
+              href="/ai/image-to-3d"
               className="flex items-center gap-1 text-indigo-600 transition hover:text-indigo-700"
             >
               <Sparkles className="h-3.5 w-3.5" />
               {dict.nav.imageTo3d}
             </Link>
             <Link
-              href={localePath(locale, '/ai/ai-render')}
+              href="/ai/ai-render"
               className="transition hover:text-slate-950"
             >
               {dict.nav.aiRender}
             </Link>
             <Link
-              href={localePath(locale, '/blog')}
+              href="/blog"
               className="transition hover:text-slate-950"
             >
               {dict.nav.blog}
@@ -129,14 +129,14 @@ export function Navbar({ locale, dict }: NavbarProps) {
             <div className="flex items-center gap-2">
               {userState.role === 'admin' && (
                 <Link
-                  href={localePath(locale, '/admin')}
+                  href="/admin"
                   className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-500/20"
                 >
                   Admin
                 </Link>
               )}
               <Link
-                href={localePath(locale, '/dashboard')}
+                href="/dashboard"
                 className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:bg-slate-100"
               >
                 <Coins className="h-3.5 w-3.5 text-amber-600" />
@@ -148,14 +148,15 @@ export function Navbar({ locale, dict }: NavbarProps) {
             </div>
           ) : hasLoginHint ? (
             <Link
-              href={localePath(locale, '/dashboard')}
+              href="/dashboard"
               className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 transition hover:bg-slate-100"
             >
               Dashboard
             </Link>
           ) : (
             <Link
-              href={localePath(locale, '/login')}
+              href="/login"
+              rel="nofollow"
               className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500"
             >
               Sign In

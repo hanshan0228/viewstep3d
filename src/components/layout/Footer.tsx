@@ -1,8 +1,9 @@
 import React from 'react';
 import Link from 'next/link';
-import { localePath, LOCALES, LOCALE_NAMES, type Locale } from '@/config/site';
+import { localePath, type Locale } from '@/config/site';
 import type { Dictionary } from '@/config/i18n';
 import { TOOLS } from '@/config/tools';
+import { localizeTool } from '@/config/tools-i18n';
 
 interface FooterProps {
   locale: Locale;
@@ -14,50 +15,61 @@ export function Footer({ locale, dict }: FooterProps) {
     <footer className="border-t border-slate-200 bg-slate-50 py-12 text-sm text-slate-600">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 md:grid-cols-4">
         <div>
-          <p className="text-base font-semibold text-slate-900">ViewStep3D</p>
+          <Link href="/" className="text-base font-semibold text-slate-900 hover:text-indigo-600">
+            ViewStep3D
+          </Link>
           <p className="mt-2 leading-relaxed">{dict.footer.tagline}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            {LOCALES.map((loc) => (
-              <Link
-                key={loc}
-                href={localePath(loc, '/')}
-                className="rounded border border-slate-200 px-2 py-0.5 text-xs hover:border-zinc-600 hover:text-slate-950"
-              >
-                {LOCALE_NAMES[loc]}
-              </Link>
-            ))}
+            <Link
+              href="/"
+              className="rounded border border-slate-200 px-2 py-0.5 text-xs hover:border-zinc-600 hover:text-slate-950"
+            >
+              English Home
+            </Link>
+            <Link
+              href="/step-viewer"
+              className="rounded border border-slate-200 px-2 py-0.5 text-xs hover:border-zinc-600 hover:text-slate-950"
+            >
+              STEP Viewer
+            </Link>
           </div>
         </div>
 
         <div>
           <p className="font-medium text-slate-900">{dict.footer.toolsHeading}</p>
           <ul className="mt-3 space-y-2">
-            {TOOLS.slice(0, 6).map((t) => (
-              <li key={t.slug}>
-                <Link
-                  href={localePath(locale, `/${t.slug}`)}
-                  className="hover:text-slate-950"
-                >
-                  {t.h1}
-                </Link>
-              </li>
-            ))}
+            {TOOLS.slice(0, 6).map((raw) => {
+              const t = localizeTool(raw, locale);
+              return (
+                <li key={t.slug}>
+                  <Link
+                    href={localePath(locale, `/${t.slug}`)}
+                    className="hover:text-slate-950"
+                  >
+                    {t.h1}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
 
         <div>
-          <p className="font-medium text-slate-900">Converters</p>
+          <p className="font-medium text-slate-900">{dict.nav.converter}</p>
           <ul className="mt-3 space-y-2">
-            {TOOLS.slice(6, 12).map((t) => (
-              <li key={t.slug}>
-                <Link
-                  href={localePath(locale, `/${t.slug}`)}
-                  className="hover:text-slate-950"
-                >
-                  {t.h1}
-                </Link>
-              </li>
-            ))}
+            {TOOLS.slice(6, 12).map((raw) => {
+              const t = localizeTool(raw, locale);
+              return (
+                <li key={t.slug}>
+                  <Link
+                    href={localePath(locale, `/${t.slug}`)}
+                    className="hover:text-slate-950"
+                  >
+                    {t.h1}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
 
@@ -65,66 +77,42 @@ export function Footer({ locale, dict }: FooterProps) {
           <p className="font-medium text-slate-900">{dict.footer.aiHeading}</p>
           <ul className="mt-3 space-y-2">
             <li>
-              <Link
-                href={localePath(locale, '/ai/cad-ai')}
-                className="hover:text-slate-950"
-              >
+              <Link href="/ai/cad-ai" className="hover:text-slate-950">
                 Parametric CAD AI
               </Link>
             </li>
             <li>
-              <Link
-                href={localePath(locale, '/ai/image-to-3d')}
-                className="hover:text-slate-950"
-              >
+              <Link href="/ai/image-to-3d" className="hover:text-slate-950">
                 {dict.nav.imageTo3d}
               </Link>
             </li>
             <li>
-              <Link
-                href={localePath(locale, '/ai/ai-render')}
-                className="hover:text-slate-950"
-              >
+              <Link href="/ai/ai-render" className="hover:text-slate-950">
                 {dict.nav.aiRender}
               </Link>
             </li>
             <li>
-              <Link
-                href={localePath(locale, '/3d-print-calculator')}
-                className="hover:text-slate-950"
-              >
+              <Link href="/3d-print-calculator" className="hover:text-slate-950">
                 3D Print Cost Calculator
               </Link>
             </li>
             <li>
-              <Link
-                href={localePath(locale, '/lithophane-maker')}
-                className="hover:text-slate-950"
-              >
+              <Link href="/lithophane-maker" className="hover:text-slate-950">
                 Lithophane Maker
               </Link>
             </li>
             <li>
-              <Link
-                href={localePath(locale, '/svg-to-stl')}
-                className="hover:text-slate-950"
-              >
+              <Link href="/svg-to-stl" className="hover:text-slate-950">
                 SVG to STL Converter
               </Link>
             </li>
             <li>
-              <Link
-                href={localePath(locale, '/pricing')}
-                className="hover:text-slate-950"
-              >
+              <Link href={localePath(locale, '/pricing')} className="hover:text-slate-950">
                 {dict.nav.pricing}
               </Link>
             </li>
             <li>
-              <Link
-                href={localePath(locale, '/blog')}
-                className="hover:text-slate-950"
-              >
+              <Link href="/blog" className="hover:text-slate-950">
                 {dict.nav.blog}
               </Link>
             </li>
@@ -134,44 +122,32 @@ export function Footer({ locale, dict }: FooterProps) {
               </a>
             </li>
             <li>
-              <Link href={localePath(locale, '/contact')} className="hover:text-slate-950">
+              <Link href="/contact" className="hover:text-slate-950">
                 Contact &amp; Support
               </Link>
             </li>
             <li>
-              <Link
-                href={localePath(locale, '/legal/privacy-policy')}
-                className="hover:text-slate-950"
-              >
+              <Link href="/legal/privacy-policy" className="hover:text-slate-950">
                 Privacy Policy
               </Link>
             </li>
             <li>
-              <Link
-                href={localePath(locale, '/legal/terms-of-service')}
-                className="hover:text-slate-950"
-              >
+              <Link href="/legal/terms-of-service" className="hover:text-slate-950">
                 Terms of Service
               </Link>
             </li>
             <li>
-              <Link
-                href={localePath(locale, '/legal/acceptable-use-policy')}
-                className="hover:text-slate-950"
-              >
+              <Link href="/legal/acceptable-use-policy" className="hover:text-slate-950">
                 Acceptable Use Policy
               </Link>
             </li>
             <li>
-              <Link
-                href={localePath(locale, '/legal/refund-policy')}
-                className="hover:text-slate-950"
-              >
+              <Link href="/legal/refund-policy" className="hover:text-slate-950">
                 Refund Policy
               </Link>
             </li>
             <li>
-              <Link href={localePath(locale, '/contact#report')} className="hover:text-slate-950">
+              <Link href="/contact#report" className="hover:text-slate-950">
                 Report Abuse
               </Link>
             </li>

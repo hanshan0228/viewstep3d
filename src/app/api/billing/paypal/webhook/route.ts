@@ -59,17 +59,28 @@ export async function POST(req: NextRequest) {
       const sub = await getPayPalSubscription(cfg, subId);
       const parsed = parseCustomId(sub.custom_id || event.resource?.custom_id);
       if (parsed && sub.status === 'ACTIVE') {
-        const totalUsd = Number(event.resource?.amount?.total || (parsed.plan === 'studio' ? '118.80' : '14.90'));
-        const amountCents = Math.round(totalUsd * 100);
-        await db.processPaymentIdempotent({
-          eventId: `paypal_sale_${saleId}`,
-          userId: parsed.userId,
-          plan: parsed.plan,
-          amountCents,
-          orderId: parsed.orderId || undefined,
-          provider: 'paypal',
-          externalSubId: subId,
-        });
+        // Avoid double-granting when subscription-return or BILLING.SUBSCRIPTION.ACTIVATED
+        // already fulfilled the initial payment within the last 24 hours.
+        const initialOrder = parsed.orderId ? await db.getOrderById(parsed.orderId) : undefined;
+        const alreadyFulfilledInitial =
+          initialOrder?.status === 'paid' &&
+          initialOrder.paidAt &&
+          Date.now() - initialOrder.paidAt < 24 * 60 * 60 * 1000;
+        if (!alreadyFulfilledInitial) {
+          const totalUsd = Number(event.resource?.amount?.total || (parsed.plan === 'studio' ? '118.80' : '14.90'));
+          const amountCents = Math.round(totalUsd * 100);
+          // For renewals (initialOrder already paid >24h ago), create a new payment_orders row instead of overwriting the initial order
+          const targetOrderId = initialOrder?.status === 'paid' ? undefined : parsed.orderId || undefined;
+          await db.processPaymentIdempotent({
+            eventId: `paypal_sale_${saleId}`,
+            userId: parsed.userId,
+            plan: parsed.plan,
+            amountCents,
+            orderId: targetOrderId,
+            provider: 'paypal',
+            externalSubId: subId,
+          });
+        }
       }
     }
   }

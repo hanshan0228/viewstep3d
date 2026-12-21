@@ -57,7 +57,7 @@ export default function DashboardPage() {
   const [data, setData] = useState<MePayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [nameInput, setNameInput] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   async function loadMe() {
     setLoading(true);
@@ -88,25 +88,63 @@ export default function DashboardPage() {
       body: JSON.stringify({ name: nameInput }),
     });
     if (res.ok) {
-      setMsg('Profile updated.');
+      setMsg({ type: 'success', text: 'Profile updated.' });
       loadMe();
+    } else {
+      setMsg({ type: 'error', text: 'Failed to update profile.' });
     }
   }
 
   async function handleSubscriptionToggle(action: 'cancel' | 'resume') {
+    setMsg(null);
     const res = await fetch('/api/billing/subscription', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action }),
     });
     if (res.ok) {
-      setMsg(
-        action === 'cancel'
-          ? 'Auto-renewal canceled. Benefits remain active until period end.'
-          : 'Auto-renewal resumed.'
-      );
+      setMsg({
+        type: 'success',
+        text:
+          action === 'cancel'
+            ? 'Auto-renewal canceled. Benefits remain active until period end.'
+            : 'Auto-renewal resumed.',
+      });
       loadMe();
+    } else {
+      const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+      setMsg({
+        type: 'error',
+        text: errJson.error || 'Failed to update subscription status.',
+      });
     }
+  }
+
+  async function handleExportJob(jobId: string, jobType: string) {
+    setMsg(null);
+    const res = await fetch(`/api/download?jobId=${encodeURIComponent(jobId)}`);
+    if (res.status === 402) {
+      setMsg({
+        type: 'error',
+        text: 'High-resolution download requires a Starter Pack ($4.9) or Pro plan. Visit Pricing to unlock.',
+      });
+      return;
+    }
+    if (!res.ok) {
+      const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+      setMsg({ type: 'error', text: errJson.error || 'Export unavailable for this job.' });
+      return;
+    }
+    const blob = await res.blob();
+    const disp = res.headers.get('content-disposition') || '';
+    const match = disp.match(/filename="([^"]+)"/i);
+    const fallbackExt = jobType === 'ai_render' ? 'png' : 'glb';
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = match?.[1] || `viewstep3d-${jobId}.${fallbackExt}`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   async function handleLogout() {
@@ -164,8 +202,14 @@ export default function DashboardPage() {
       </div>
 
       {msg && (
-        <div className="mt-4 rounded-xl border border-emerald-500/40 bg-emerald-50 px-4 py-2 text-xs text-emerald-700">
-          {msg}
+        <div
+          className={`mt-4 rounded-xl border px-4 py-2 text-xs ${
+            msg.type === 'error'
+              ? 'border-rose-300 bg-rose-50 text-rose-700'
+              : 'border-emerald-500/40 bg-emerald-50 text-emerald-700'
+          }`}
+        >
+          {msg.text}
         </div>
       )}
 
@@ -344,13 +388,18 @@ export default function DashboardPage() {
                   </p>
                   <p className="text-xs text-slate-600">{j.prompt || j.id}</p>
                 </div>
-                <a
-                  href={`/api/download?jobId=${j.id}`}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-800 hover:bg-slate-100"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Export
-                </a>
+                {j.status === 'completed' ? (
+                  <button
+                    type="button"
+                    onClick={() => handleExportJob(j.id, j.jobType)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-800 hover:bg-slate-100"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Export
+                  </button>
+                ) : (
+                  <span className="text-xs text-slate-400">—</span>
+                )}
               </div>
             ))}
           </div>

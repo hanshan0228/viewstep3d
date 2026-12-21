@@ -45,8 +45,22 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const ext = job.jobType === 'ai_render' ? 'png' : 'stl';
-  const filename = `viewstep3d-${job.id}.${ext}`;
+  const inferExt = (urlOrKey?: string, contentType?: string): string => {
+    const clean = (urlOrKey || '').split('?')[0].toLowerCase();
+    const ct = (contentType || '').toLowerCase();
+    if (job.jobType === 'ai_render') {
+      if (ct.includes('jpeg') || ct.includes('jpg') || clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'jpg';
+      if (ct.includes('webp') || clean.endsWith('.webp')) return 'webp';
+      return 'png';
+    }
+    if (ct.includes('gltf-binary') || clean.endsWith('.glb')) return 'glb';
+    if (ct.includes('gltf+json') || clean.endsWith('.gltf')) return 'gltf';
+    if (clean.endsWith('.obj')) return 'obj';
+    return 'stl';
+  };
+
+  const initialExt = inferExt(job.outputR2Key || job.previewUrl);
+  const filename = `viewstep3d-${job.id}.${initialExt}`;
 
   if (isR2Configured() && job.outputR2Key) {
     const signedUrl = await createPresignedDownloadUrl(job.outputR2Key, filename);
@@ -59,11 +73,13 @@ export async function GET(req: NextRequest) {
       const contentType =
         remoteRes.headers.get('content-type') ||
         (job.jobType === 'ai_render' ? 'image/png' : 'application/octet-stream');
+      const finalExt = inferExt(job.previewUrl, contentType);
+      const finalName = `viewstep3d-${job.id}.${finalExt}`;
       return new NextResponse(remoteRes.body, {
         status: 200,
         headers: {
           'Content-Type': contentType,
-          'Content-Disposition': `attachment; filename="${filename}"`,
+          'Content-Disposition': `attachment; filename="${finalName}"`,
         },
       });
     }

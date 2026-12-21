@@ -6,7 +6,9 @@ import {
 } from './next-shim';
 
 import * as adminConfig from '../src/app/api/admin/config/route';
+import * as adminJobs from '../src/app/api/admin/jobs/route';
 import * as adminPaypalProvision from '../src/app/api/admin/paypal/provision/route';
+import * as adminTestProvider from '../src/app/api/admin/test-provider/route';
 import * as adminUsers from '../src/app/api/admin/users/route';
 import * as adminWaffoProvision from '../src/app/api/admin/waffo/provision/route';
 import * as aiCadParametric from '../src/app/api/ai/cad-parametric/route';
@@ -35,7 +37,9 @@ type RouteModule = Partial<Record<'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', H
 
 const API_ROUTES = {
   '/api/admin/config': adminConfig,
+  '/api/admin/jobs': adminJobs,
   '/api/admin/paypal/provision': adminPaypalProvision,
+  '/api/admin/test-provider': adminTestProvider,
   '/api/admin/users': adminUsers,
   '/api/admin/waffo/provision': adminWaffoProvision,
   '/api/ai/cad-parametric': aiCadParametric,
@@ -62,8 +66,25 @@ const API_ROUTES = {
 
 const LEGACY_REDIRECTS: Record<string, string> = {
   '/jpeg-to-stl': '/png-to-stl',
+  '/3d-visualizer': '/online-3d-viewer',
+  '/3mf-to-obj': '/3mf-to-stl',
+  '/glb-to-obj': '/glb-to-stl',
+  '/iges-to-glb': '/iges-to-stl',
+  '/iges-to-obj': '/iges-to-stl',
+  '/blog/fix-non-manifold-edges-and-watertight-stl-online': '/stl-repair',
+  '/blog/sharecad-and-autodesk-viewer-alternatives': '/step-viewer',
+  '/blog/what-are-stl-files-3d-printing-guide': '/stl-viewer',
   '/blog/what-is-a-glb-file-gltf-explained': '/glb-viewer',
   '/fr/blog/sharecad-and-autodesk-viewer-alternatives': '/fr/step-viewer',
+};
+
+const LOCALIZED_LEGACY_SLUGS: Record<string, string> = {
+  'jpeg-to-stl': 'png-to-stl',
+  '3d-visualizer': 'online-3d-viewer',
+  '3mf-to-obj': '3mf-to-stl',
+  'glb-to-obj': 'glb-to-stl',
+  'iges-to-glb': 'iges-to-stl',
+  'iges-to-obj': 'iges-to-stl',
 };
 
 interface WorkerEnv extends Record<string, unknown> {
@@ -113,9 +134,10 @@ export default {
       return Response.redirect(url.href, 308);
     }
 
-    const localizedJpg = url.pathname.match(/^\/(de|ja|zh|es|fr)\/jpeg-to-stl\/?$/);
-    if (localizedJpg) {
-      return Response.redirect(`${url.origin}/${localizedJpg[1]}/png-to-stl${url.search}`, 301);
+    const localizedLegacy = url.pathname.match(/^\/(de|ja|zh|es|fr)\/([a-z0-9-]+)\/?$/);
+    if (localizedLegacy && LOCALIZED_LEGACY_SLUGS[localizedLegacy[2]]) {
+      const targetSlug = LOCALIZED_LEGACY_SLUGS[localizedLegacy[2]];
+      return Response.redirect(`${url.origin}/${localizedLegacy[1]}/${targetSlug}${url.search}`, 301);
     }
 
     const legacyTarget = LEGACY_REDIRECTS[url.pathname];

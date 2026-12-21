@@ -33,8 +33,13 @@ export async function POST(req: NextRequest) {
       event.eventType === WebhookEventType.SubscriptionRenewed
     ) {
       if (userId && plan !== 'free') {
+        const isRenewal = event.eventType === WebhookEventType.SubscriptionRenewed;
+        const idempotentEventId =
+          !isRenewal && orderId
+            ? `waffo_initial_${orderId}`
+            : `waffo_${event.eventType}_${event.eventId}`;
         await db.processPaymentIdempotent({
-          eventId: `waffo_${event.eventType}_${event.eventId}`,
+          eventId: idempotentEventId,
           userId,
           plan,
           amountCents: PLAN_PRICES_CENTS[plan] || 490,

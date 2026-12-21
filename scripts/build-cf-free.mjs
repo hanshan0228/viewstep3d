@@ -32,16 +32,21 @@ if (fs.existsSync(nextStaticDir)) {
   fs.cpSync(nextStaticDir, path.join(assetsDir, '_next', 'static'), { recursive: true });
 }
 
-function copyHtmlTree(srcDir, destDir) {
+function copyHtmlTree(srcDir, destDir, htmlLang) {
   if (!fs.existsSync(srcDir)) return;
   fs.mkdirSync(destDir, { recursive: true });
   for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
     const srcPath = path.join(srcDir, entry.name);
     const destPath = path.join(destDir, entry.name);
     if (entry.isDirectory()) {
-      copyHtmlTree(srcPath, destPath);
+      copyHtmlTree(srcPath, destPath, htmlLang);
     } else if (entry.isFile() && entry.name.endsWith('.html')) {
-      fs.copyFileSync(srcPath, destPath);
+      if (htmlLang && htmlLang !== 'en') {
+        const html = fs.readFileSync(srcPath, 'utf8').replace('<html lang="en">', `<html lang="${htmlLang}">`);
+        fs.writeFileSync(destPath, html);
+      } else {
+        fs.copyFileSync(srcPath, destPath);
+      }
     }
   }
 }
@@ -51,14 +56,15 @@ const enHtml = path.join(nextAppDir, 'en.html');
 if (fs.existsSync(enHtml)) {
   fs.copyFileSync(enHtml, path.join(assetsDir, 'index.html'));
 }
-copyHtmlTree(path.join(nextAppDir, 'en'), assetsDir);
+copyHtmlTree(path.join(nextAppDir, 'en'), assetsDir, 'en');
 
 for (const locale of ['de', 'ja', 'zh', 'es', 'fr']) {
   const locHtml = path.join(nextAppDir, `${locale}.html`);
   if (fs.existsSync(locHtml)) {
-    fs.copyFileSync(locHtml, path.join(assetsDir, `${locale}.html`));
+    const html = fs.readFileSync(locHtml, 'utf8').replace('<html lang="en">', `<html lang="${locale}">`);
+    fs.writeFileSync(path.join(assetsDir, `${locale}.html`), html);
   }
-  copyHtmlTree(path.join(nextAppDir, locale), path.join(assetsDir, locale));
+  copyHtmlTree(path.join(nextAppDir, locale), path.join(assetsDir, locale), locale);
 }
 
 for (const staticRoute of ['robots.txt', 'sitemap.xml', 'llms.txt', 'llms-full.txt']) {

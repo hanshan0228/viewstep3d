@@ -982,7 +982,24 @@ export const TOOLS: ToolConfig[] = [
       'Exports clean GLB/glTF 2.0 or Wavefront OBJ meshes ready for Cycles & Eevee.',
       '100% browser-based WebAssembly conversion with zero cloud uploads.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'How do I import a STEP (.step / .stp) file into Blender 4.x for free?',
+        a: 'Blender does not ship with a built-in STEP importer. Drop your .step or .stp assembly into ViewStep3D, export it as .GLB (recommended) or .OBJ, then go to File -> Import -> glTF 2.0 (.glb/.gltf) inside Blender.',
+      },
+      {
+        q: 'Should I export STEP to GLB or OBJ for Blender?',
+        a: 'Choose GLB (glTF 2.0) whenever possible. GLB preserves assembly hierarchy, individual part names, and AP214/AP242 face colors as materials in a single binary file, whereas OBJ flattens groups or drops material colors without a matching .mtl.',
+      },
+      {
+        q: 'Why does my imported STEP model look 1000x too large or tiny in Blender?',
+        a: 'MCAD tools export STEP assemblies in millimeters while Blender defaults to meters. After importing the GLB/OBJ into Blender, select the root object, press S -> 0.001 -> Enter, and apply scale with Ctrl+A -> Scale.',
+      },
+      {
+        q: 'Do I need to buy the paid Blender STEPper addon?',
+        a: 'No. For one-off or weekly CAD-to-Blender conversions, ViewStep3D converts STEP/STP assemblies locally via Open CASCADE WebAssembly in seconds with zero paid plugins or desktop FreeCAD installs.',
+      },
+    ],
     relatedSlugs: ['step-to-glb', 'step-to-obj', 'step-viewer', 'glb-viewer'],
   },
 ];

@@ -8,16 +8,18 @@ function maskSecret(val: string): string {
   return `${val.slice(0, 5)}...${val.slice(-4)}`;
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user || user.role !== 'admin') {
     return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
   }
 
+  const includeDetails = req.nextUrl.searchParams.get('include') === 'details';
   const cfg = await db.getConfig();
-  const overview = await db.getAdminOverview();
+  const overview = await db.getAdminOverview(includeDetails);
 
   return NextResponse.json({
+    currentAdminId: user.id,
     config: {
       openaiBaseUrl: cfg.openaiBaseUrl,
       openaiModel: cfg.openaiModel,
@@ -34,6 +36,8 @@ export async function GET() {
       paypalWebhookId: cfg.paypalWebhookId,
       waffoMerchantId: cfg.waffoMerchantId,
       waffoPrivateKeyMasked: maskSecret(cfg.waffoPrivateKey),
+      waffoWebhookPublicKeyMasked: maskSecret(cfg.waffoWebhookPublicKey),
+      hasWaffoWebhookPublicKey: Boolean(cfg.waffoWebhookPublicKey),
       waffoEnv: cfg.waffoEnv,
       waffoStarterProductId: cfg.waffoStarterProductId,
       waffoProProductId: cfg.waffoProProductId,

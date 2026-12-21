@@ -51,6 +51,10 @@ export default function AiRenderPage() {
         if (data.job?.previewUrl) setPreviewUrl(data.job.previewUrl);
         setStatus('completed');
         clearInterval(timer);
+      } else if (data.job?.status === 'failed') {
+        setStatus('idle');
+        setError('AI render failed, credits have been refunded.');
+        clearInterval(timer);
       }
     }, 1000);
     return () => clearInterval(timer);

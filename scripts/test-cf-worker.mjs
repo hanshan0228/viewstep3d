@@ -376,6 +376,169 @@ test('worker handles /api/config/public, /api/auth/*, /api/upload/presign, and 4
     const pubAfterJson = await pubAfter.json();
     assert.equal(pubAfterJson.gaMeasurementId, 'G-TEST123456');
 
+    // Upgraded Admin APIs: overview details, credit adjustment ledger, self-demotion guard, job refund idempotency
+    const adminDetailsRes = await worker.fetch(
+      new Request('https://viewstep3d.com/api/admin/config?include=details', {
+        headers: { Cookie: `stepcraft_session=${sessionMatch[1]}` },
+      }),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(adminDetailsRes.status, 200);
+    const adminDetails = await adminDetailsRes.json();
+    assert.equal(adminDetails.currentAdminId, userId);
+    assert.ok(Array.isArray(adminDetails.jobs));
+    assert.ok(Array.isArray(adminDetails.orders));
+    assert.ok(Array.isArray(adminDetails.subscriptions));
+    assert.ok(Array.isArray(adminDetails.ledger));
+    assert.equal(typeof adminDetails.stats.newUsers7d, 'number');
+    assert.equal(typeof adminDetails.config.hasWaffoWebhookPublicKey, 'boolean');
+
+    // Self-demotion guard
+    const selfDemote = await worker.fetch(
+      new Request('https://viewstep3d.com/api/admin/users', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `stepcraft_session=${sessionMatch[1]}`,
+        },
+        body: JSON.stringify({ userId, role: 'user' }),
+      }),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(selfDemote.status, 400);
+
+    // Credit adjustment writes audit ledger entry
+    const adjRes = await worker.fetch(
+      new Request('https://viewstep3d.com/api/admin/users', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `stepcraft_session=${sessionMatch[1]}`,
+        },
+        body: JSON.stringify({ userId, addCredits: 25, note: 'vip-bonus' }),
+      }),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(adjRes.status, 200);
+    const detailRes = await worker.fetch(
+      new Request(`https://viewstep3d.com/api/admin/users?userId=${userId}`, {
+        headers: { Cookie: `stepcraft_session=${sessionMatch[1]}` },
+      }),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(detailRes.status, 200);
+    const detailJson = await detailRes.json();
+    assert.ok(
+      detailJson.ledger.some((l) => l.reason === 'admin_adjust' && l.delta === 25 && l.refId === 'vip-bonus'),
+      'admin credit adjustment must be logged in credit_ledger'
+    );
+
+    // Admin job refund: succeeds once, rejects duplicate refund
+    const dbForRefund = JSON.parse(fs.readFileSync(dbFile, 'utf8'));
+    dbForRefund.jobs.unshift({
+      id: 'admin-refund-job-1',
+      userId,
+      jobType: 'ai_render',
+      provider: 'openai',
+      status: 'failed',
+      costCredits: 5,
+      isUnlocked: false,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    fs.writeFileSync(dbFile, JSON.stringify(dbForRefund, null, 2));
+    delete globalThis.__stepcraftDb;
+
+    const refund1 = await worker.fetch(
+      new Request('https://viewstep3d.com/api/admin/jobs', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `stepcraft_session=${sessionMatch[1]}`,
+        },
+        body: JSON.stringify({ action: 'refund', jobId: 'admin-refund-job-1' }),
+      }),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(refund1.status, 200);
+    const refund2 = await worker.fetch(
+      new Request('https://viewstep3d.com/api/admin/jobs', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `stepcraft_session=${sessionMatch[1]}`,
+        },
+        body: JSON.stringify({ action: 'refund', jobId: 'admin-refund-job-1' }),
+      }),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(refund2.status, 400);
+
+    // When falApiKey is configured, image_to_3d without a valid inputUrl must return 400 (never silently charge for mock)
+    const saveFal = await worker.fetch(
+      new Request('https://viewstep3d.com/api/admin/config', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `stepcraft_session=${sessionMatch[1]}`,
+        },
+        body: JSON.stringify({ falApiKey: 'fal-test-key' }),
+      }),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(saveFal.status, 200);
+    const missingImgRes = await worker.fetch(
+      new Request('https://viewstep3d.com/api/ai/create-job', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `stepcraft_session=${sessionMatch[1]}`,
+        },
+        body: JSON.stringify({
+          jobType: 'image_to_3d',
+          prompt: 'Watertight mechanical bracket',
+          rightsConfirmed: true,
+        }),
+      }),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(missingImgRes.status, 400);
+
+    // Download endpoint preserves .glb filename when model is glTF binary (never misnames GLB as .stl)
+    const dbForDl = JSON.parse(fs.readFileSync(dbFile, 'utf8'));
+    dbForDl.jobs.unshift({
+      id: 'glb-download-job-1',
+      userId,
+      jobType: 'image_to_3d',
+      provider: 'fal',
+      status: 'completed',
+      costCredits: 10,
+      previewUrl: 'data:model/gltf-binary;base64,Z2xURg==',
+      isUnlocked: true,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    fs.writeFileSync(dbFile, JSON.stringify(dbForDl, null, 2));
+    delete globalThis.__stepcraftDb;
+
+    const dlRes = await worker.fetch(
+      new Request('https://viewstep3d.com/api/download?jobId=glb-download-job-1', {
+        headers: { Cookie: `stepcraft_session=${sessionMatch[1]}` },
+      }),
+      fakeEnv,
+      ctx
+    );
+    assert.equal(dlRes.status, 200);
+    assert.match(dlRes.headers.get('content-disposition') || '', /filename="viewstep3d-glb-download-job-1\.glb"/);
+
     // AI webhook failed status triggers refund via valid HMAC token
     const dbAfter = JSON.parse(fs.readFileSync(dbFile, 'utf8'));
     const creditsBeforeWebhookFail = dbAfter.users.find((u) => u.id === userId).topupCredits;

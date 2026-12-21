@@ -158,8 +158,15 @@ export async function POST(req: NextRequest) {
         }
 
         const aiJson = await aiRes.json();
-        const content = aiJson?.choices?.[0]?.message?.content;
-        spec = JSON.parse(content) as ParametricSpec;
+        const rawContent = String(aiJson?.choices?.[0]?.message?.content || '').trim();
+        const cleaned = rawContent
+          .replace(/^```(?:json)?\s*/i, '')
+          .replace(/\s*```$/i, '')
+          .trim();
+        spec = JSON.parse(cleaned) as ParametricSpec;
+        if (!spec || !Array.isArray(spec.parts) || spec.parts.length === 0) {
+          throw new Error('CAD AI returned an invalid geometry specification');
+        }
         provider = cfg.openaiModel;
       } else {
         spec = buildMockSpec(prompt);

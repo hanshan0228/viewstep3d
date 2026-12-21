@@ -42,6 +42,19 @@ export async function POST(req: NextRequest) {
     }
 
     const cfg = await db.getConfig();
+    const hasReal3dProvider = Boolean(cfg.falApiKey || cfg.tripoApiKey);
+    const hasValidInputUrl =
+      typeof body.inputUrl === 'string' &&
+      (body.inputUrl.startsWith('http://') ||
+        body.inputUrl.startsWith('https://') ||
+        body.inputUrl.startsWith('data:image/'));
+    if (jobType === 'image_to_3d' && hasReal3dProvider && !hasValidInputUrl) {
+      return NextResponse.json(
+        { error: 'Please upload a valid image (PNG/JPG/WebP) before generating a 3D model.' },
+        { status: 400 }
+      );
+    }
+
     const promptToScan = prompt?.trim() || (jobType === 'ai_render' ? DEFAULT_AI_RENDER_PROMPT : '');
     const blockedRes = await screenPromptOrReject(cfg, promptToScan, localeHint);
     if (blockedRes) return blockedRes;

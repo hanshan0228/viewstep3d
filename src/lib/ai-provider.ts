@@ -130,20 +130,23 @@ export async function dispatchAiJob(input: AiDispatchInput): Promise<AiDispatchR
         size: '1024x1024',
       }),
     });
-    if (res.ok) {
-      const data = (await res.json()) as { data?: Array<{ url?: string; b64_json?: string }> };
-      const url =
-        data?.data?.[0]?.url ||
-        (data?.data?.[0]?.b64_json ? `data:image/png;base64,${data.data[0].b64_json}` : undefined);
-      if (url) {
-        return {
-          provider: 'openai',
-          providerJobId: `openai_${input.jobId}`,
-          immediateStatus: 'completed',
-          immediatePreviewUrl: url,
-        };
-      }
+    if (!res.ok) {
+      const errText = (await res.text().catch(() => '')).slice(0, 200);
+      throw new Error(`Image render API error (${res.status}): ${errText || 'Upstream request failed'}`);
     }
+    const data = (await res.json()) as { data?: Array<{ url?: string; b64_json?: string }> };
+    const url =
+      data?.data?.[0]?.url ||
+      (data?.data?.[0]?.b64_json ? `data:image/png;base64,${data.data[0].b64_json}` : undefined);
+    if (!url) {
+      throw new Error('Image render API returned no image output.');
+    }
+    return {
+      provider: 'openai',
+      providerJobId: `openai_${input.jobId}`,
+      immediateStatus: 'completed',
+      immediatePreviewUrl: url,
+    };
   }
 
   // 4. Fallback: Replicate API
