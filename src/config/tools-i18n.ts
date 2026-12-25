@@ -327,14 +327,9 @@ function extractFormatLabel(slug: string): { from: string; to?: string; kind?: '
   }
   if (slug === 'mac-step-viewer') return { from: 'STEP (Mac)' };
   if (slug === 'windows-step-viewer') return { from: 'STEP / STL (Windows)' };
-  if (
-    slug === 'measure-step-file' ||
-    slug === 'view-step-without-cad' ||
-    slug === 'view-step-file-online'
-  ) {
+  if (slug === 'measure-step-file' || slug === 'view-step-file-online') {
     return { from: 'STEP' };
   }
-  if (slug === 'online-3d-viewer') return { from: '3D' };
   if (slug === 'gcode-viewer') return { from: 'G-Code' };
   const fmt = slug.replace('-viewer', '').toUpperCase();
   return { from: fmt };

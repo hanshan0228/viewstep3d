@@ -254,7 +254,7 @@ export const BLOG_POSTS: BlogPost[] = [
     ctaTitle: 'Open STEP Files Without AutoCAD Desktop',
     ctaDescription:
       'View and measure .step / .stp assemblies instantly in Chrome, Safari, or Edge—ideal for AutoCAD LT and Mac users.',
-    ctaHref: '/view-step-without-cad',
+    ctaHref: '/view-step-file-online',
     ctaLabel: 'View STEP Without CAD →',
     sections: [
       {

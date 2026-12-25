@@ -62,8 +62,7 @@ test('dist-cf/assets contains pre-rendered SEO, locale, WASM and 404 assets', ()
     ['login.html', /<title>Sign In \| ViewStep3D<\/title>/],
     ['dashboard.html', /<title>Dashboard \| ViewStep3D<\/title>/],
     ['admin.html', /<title>Admin \| ViewStep3D<\/title>/],
-    ['view-step-file-online.html', /<title>View STEP File Online Free \(\.STEP &amp; \.STP\) \| ViewStep3D<\/title>/],
-    ['view-step-without-cad.html', /<title>Open STEP File Without CAD Software \(Free\) \| ViewStep3D<\/title>/],
+    ['view-step-file-online.html', /<title>View STEP File Online Free Without CAD Software \(\.STEP &amp; \.STP\) \| ViewStep3D<\/title>/],
     ['blender-step-converter.html', /<title>STEP to Blender Converter — Import \.STEP\/\.STP Free \| ViewStep3D<\/title>/],
     ['blog/how-to-open-step-file-in-autocad.html', /<title>How to Open STEP Files in AutoCAD \(or Free Online\) \| ViewStep3D<\/title>/],
   ];
@@ -83,6 +82,22 @@ test('dist-cf/assets contains pre-rendered SEO, locale, WASM and 404 assets', ()
 
   const sitemap = fs.readFileSync(path.join(assetsDir, 'sitemap.xml'), 'utf8');
   assert.match(sitemap, /https:\/\/viewstep3d\.com/);
+  for (const consolidated of [
+    'stp-viewer',
+    'stp-to-stl',
+    'stp-to-obj',
+    'stp-to-glb',
+    'igs-viewer',
+    'png-to-stl',
+    'online-3d-viewer',
+    'view-step-without-cad',
+  ]) {
+    assert.doesNotMatch(
+      sitemap,
+      new RegExp(`<loc>https://viewstep3d\\.com/(?:[a-z]{2}/)?${consolidated}</loc>`),
+      `Consolidated slug still present in sitemap: ${consolidated}`
+    );
+  }
   const llms = fs.readFileSync(path.join(assetsDir, 'llms.txt'), 'utf8');
   assert.match(llms, /ViewStep3D/);
 });
@@ -102,7 +117,7 @@ test('worker redirects www and /en prefix cleanly without touching API', async (
 
   const r4 = await worker.fetch(new Request('https://viewstep3d.com/jpeg-to-stl'), fakeEnv, ctx);
   assert.equal(r4.status, 301);
-  assert.equal(r4.headers.get('location'), 'https://viewstep3d.com/png-to-stl');
+  assert.equal(r4.headers.get('location'), 'https://viewstep3d.com/image-to-stl');
 
   const r5 = await worker.fetch(
     new Request('https://viewstep3d.com/blog/what-is-a-glb-file-gltf-explained'),
@@ -118,7 +133,27 @@ test('worker redirects www and /en prefix cleanly without touching API', async (
 
   const r7 = await worker.fetch(new Request('https://viewstep3d.com/de/jpeg-to-stl'), fakeEnv, ctx);
   assert.equal(r7.status, 301);
-  assert.equal(r7.headers.get('location'), 'https://viewstep3d.com/de/png-to-stl');
+  assert.equal(r7.headers.get('location'), 'https://viewstep3d.com/de/image-to-stl');
+
+  const consolidatedRedirects = [
+    ['https://viewstep3d.com/stp-viewer', 'https://viewstep3d.com/step-viewer'],
+    ['https://viewstep3d.com/de/stp-viewer', 'https://viewstep3d.com/de/step-viewer'],
+    ['https://viewstep3d.com/stp-to-stl', 'https://viewstep3d.com/step-to-stl'],
+    ['https://viewstep3d.com/stp-to-obj', 'https://viewstep3d.com/step-to-obj'],
+    ['https://viewstep3d.com/stp-to-glb', 'https://viewstep3d.com/step-to-glb'],
+    ['https://viewstep3d.com/igs-viewer', 'https://viewstep3d.com/iges-viewer'],
+    ['https://viewstep3d.com/png-to-stl', 'https://viewstep3d.com/image-to-stl'],
+    ['https://viewstep3d.com/es/png-to-stl', 'https://viewstep3d.com/es/image-to-stl'],
+    ['https://viewstep3d.com/online-3d-viewer', 'https://viewstep3d.com/cad-viewer'],
+    ['https://viewstep3d.com/3d-visualizer', 'https://viewstep3d.com/cad-viewer'],
+    ['https://viewstep3d.com/view-step-without-cad', 'https://viewstep3d.com/view-step-file-online'],
+    ['https://viewstep3d.com/ja/view-step-without-cad', 'https://viewstep3d.com/ja/view-step-file-online'],
+  ];
+  for (const [fromUrl, toUrl] of consolidatedRedirects) {
+    const res = await worker.fetch(new Request(fromUrl), fakeEnv, ctx);
+    assert.equal(res.status, 301, `Expected 301 for ${fromUrl}`);
+    assert.equal(res.headers.get('location'), toUrl, `Unexpected target for ${fromUrl}`);
+  }
 });
 
 test('worker handles /api/config/public, /api/auth/*, /api/upload/presign, and 404/405', async () => {

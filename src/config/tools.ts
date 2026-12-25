@@ -65,31 +65,7 @@ export const TOOLS: ToolConfig[] = [
       'Zero server upload: NDA-safe for proprietary mechanical engineering and CNC manufacturing drawings.',
     ],
     faqs: COMMON_CAD_FAQS,
-    relatedSlugs: ['stp-viewer', 'step-to-stl', 'step-to-obj', 'mac-step-viewer'],
-  },
-  {
-    slug: 'stp-viewer',
-    mode: 'viewer',
-    acceptFormats: ['.stp', '.step', '.iges', '.igs', '.stl'],
-    title: 'STP File Viewer Free Online — Open .STP CAD Models in Browser',
-    description:
-      'View and measure .stp (STEP) 3D CAD files instantly in Chrome, Safari, or Edge. 100% client-side privacy, no registration, supports assemblies up to 100 MB.',
-    h1: 'Free Online STP File Viewer',
-    subtitle:
-      'Inspect .stp engineering drawings right in your browser tab. Orbit, section, check part dimensions, and export printable STL meshes with zero cloud uploads.',
-    keywords: ['stp viewer', 'stp file viewer online', 'open stp file free'],
-    howToSteps: [
-      'Drop your .stp CAD file into the viewer zone.',
-      'Use left-drag to orbit, scroll to zoom, and right-drag to pan.',
-      'Read exact X/Y/Z dimensions in millimeters and export to STL or OBJ if needed.',
-    ],
-    technicalHighlights: [
-      'Full ISO 10303 B-Rep solid parsing inside your browser.',
-      'Preserves assembly part names and AP214/AP242 face colors.',
-      'Works on Windows, macOS, Linux, and mobile browsers without plugins.',
-    ],
-    faqs: COMMON_CAD_FAQS,
-    relatedSlugs: ['step-viewer', 'step-to-stl', 'step-to-glb', 'iges-viewer'],
+    relatedSlugs: ['step-to-stl', 'step-to-obj', 'step-to-glb', 'mac-step-viewer'],
   },
   {
     slug: 'stl-viewer',
@@ -113,7 +89,7 @@ export const TOOLS: ToolConfig[] = [
       'One-click bridge to AI Product Studio for portfolio-grade 3D renders.',
     ],
     faqs: COMMON_CAD_FAQS,
-    relatedSlugs: ['3mf-viewer', 'step-to-stl', 'obj-to-stl', 'png-to-stl'],
+    relatedSlugs: ['3mf-viewer', 'step-to-stl', 'obj-to-stl', 'image-to-stl'],
   },
   {
     slug: 'glb-viewer',
@@ -186,23 +162,23 @@ export const TOOLS: ToolConfig[] = [
     ],
     faqs: [
       {
-        q: 'Why can’t macOS Preview or Finder Quick Look open .STEP files?',
-        a: 'macOS Quick Look supports USDZ and basic OBJ meshes, but does not include an ISO 10303 B-Rep geometry kernel. ViewStep3D runs Open CASCADE in WebAssembly inside Safari or Chrome so you can open .step and .stp files on Mac without installing Parallels or Windows.',
+        q: 'What is the difference between .IGS and .IGES files?',
+        a: 'There is no format difference—.igs is simply the 3-character extension for IGES (Initial Graphics Exchange Specification). Both open natively in this browser viewer via Open CASCADE WebAssembly.',
       },
       {
-        q: 'Does it work natively on M1, M2, M3, and M4 Apple Silicon Macs?',
-        a: 'Yes. The WebAssembly CAD engine executes natively on Apple Silicon in an isolated Web Worker and uses Metal-backed WebGL for smooth orbiting even on multi-part assemblies.',
+        q: 'Why does an IGES model sometimes have open surfaces instead of a closed solid?',
+        a: 'Unlike STEP (ISO 10303), legacy IGES exports primarily store trimmed NURBS surfaces rather than full B-Rep topology. Inspect gaps in Wireframe mode or export to STL/OBJ for mesh workflows.',
       },
       {
-        q: 'Can I open a STEP email attachment on an iPad or iPhone?',
-        a: 'Yes. Save the .step or .stp attachment to Apple Files, open this page in Safari, and select the file to inspect dimensions or export STL/GLB directly on iOS/iPadOS.',
+        q: 'Can I convert an .igs / .iges CAD file to STL for 3D printing here?',
+        a: 'Yes. Drop your .igs or .iges file into the viewport, verify dimensions in millimeters, and click Export STL to generate a local binary STL mesh without uploading to any server.',
       },
       {
-        q: 'Are my proprietary CAD files uploaded to any server?',
-        a: 'Never. All parsing happens locally inside your Mac browser tab, making it safe for NDA-protected mechanical drawings.',
+        q: 'Are proprietary tooling and mold IGES files uploaded to the cloud?',
+        a: 'Never. All IGES parsing and tessellation run locally in an isolated WebAssembly worker inside your browser tab.',
       },
     ],
-    relatedSlugs: ['step-viewer', 'stp-viewer', 'step-to-stl'],
+    relatedSlugs: ['step-viewer', 'iges-to-stl', 'step-to-stl'],
   },
   {
     slug: 'step-to-stl',
@@ -234,10 +210,10 @@ export const TOOLS: ToolConfig[] = [
     mode: 'converter',
     acceptFormats: ['.step', '.stp'],
     defaultExport: 'obj',
-    title: 'STEP to OBJ Converter Online Free — Convert CAD to Wavefront OBJ',
+    title: 'STEP / STP to OBJ Converter Online Free — CAD to Wavefront OBJ',
     description:
       'Convert .step and .stp CAD assemblies into Wavefront .obj meshes locally in your browser. Ideal for Blender, Maya, Cinema 4D, and KeyShot.',
-    h1: 'Online STEP to OBJ Converter',
+    h1: 'Online STEP & STP to OBJ Converter',
     subtitle:
       'Convert industrial STEP CAD models into clean .obj meshes for Blender, Unreal Engine, and 3D rendering pipelines—zero server uploads.',
     keywords: ['step to obj', 'stp to obj online', 'convert step to obj'],
@@ -259,10 +235,10 @@ export const TOOLS: ToolConfig[] = [
     mode: 'converter',
     acceptFormats: ['.step', '.stp'],
     defaultExport: 'glb',
-    title: 'STEP to GLB Converter Online Free — CAD to Web 3D (glTF)',
+    title: 'STEP / STP to GLB Converter Online Free — CAD to Web 3D (glTF)',
     description:
       'Convert .step and .stp CAD files to compact .glb (binary glTF) for web AR, Three.js, Shopify 3D, and presentations. Runs locally in browser.',
-    h1: 'Online STEP to GLB (glTF) Converter',
+    h1: 'Online STEP & STP to GLB (glTF) Converter',
     subtitle:
       'Transform heavy engineering STEP assemblies into lightweight .glb files optimized for web viewers, AR Quick Look, and e-commerce.',
     keywords: ['step to glb', 'step to gltf online', 'convert stp to glb'],
@@ -302,32 +278,7 @@ export const TOOLS: ToolConfig[] = [
       'Seamless handoff to 3D printing slicers.',
     ],
     faqs: COMMON_CAD_FAQS,
-    relatedSlugs: ['stl-viewer', 'step-to-stl', 'png-to-stl'],
-  },
-  {
-    slug: 'png-to-stl',
-    mode: 'converter',
-    acceptFormats: ['.stl', '.obj', '.glb'],
-    defaultExport: 'stl',
-    title: 'PNG & JPG to STL (3D Model) AI Converter — Turn Photos into 3D Prints',
-    description:
-      'Convert 2D PNG/JPG photos, logos, and sketches into 3D-printable STL models using AI. Preview in 3D right in your browser.',
-    h1: 'PNG & Photo to 3D STL Converter (AI)',
-    subtitle:
-      'Turn any 2D product photo, character sketch, or logo into a watertight 3D mesh ready for STL export.',
-    keywords: ['png to stl', 'jpg to stl', 'image to stl ai', 'photo to 3d print'],
-    howToSteps: [
-      'Use our Image-to-3D AI Studio to upload your PNG or JPG.',
-      'Preview the generated 3D geometry in the interactive WebGL viewer.',
-      'Export to .stl or .glb for 3D printing and rendering.',
-    ],
-    technicalHighlights: [
-      'Combines neural 3D reconstruction with local Three.js inspection.',
-      'Outputs standard STL and textured GLB formats.',
-      '20 free starter credits on sign-up.',
-    ],
-    faqs: COMMON_CAD_FAQS,
-    relatedSlugs: ['stl-viewer', 'obj-to-stl', 'step-to-stl'],
+    relatedSlugs: ['stl-viewer', 'step-to-stl', 'image-to-stl'],
   },
   {
     slug: 'mac-step-viewer',
@@ -368,82 +319,7 @@ export const TOOLS: ToolConfig[] = [
         a: 'Never. All parsing happens locally inside your Mac browser tab, making it safe for NDA-protected mechanical drawings.',
       },
     ],
-    relatedSlugs: ['step-viewer', 'stp-viewer', 'step-to-stl'],
-  },
-  {
-    slug: 'stp-to-stl',
-    mode: 'converter',
-    acceptFormats: ['.stp', '.step'],
-    defaultExport: 'stl',
-    title: 'STP to STL Converter Online Free — Convert .STP locally',
-    description:
-      'Convert .stp CAD files into 3D-printable binary .stl meshes directly in your browser. Zero uploads, millimeter precision, free.',
-    h1: 'Free Online STP to STL Converter',
-    subtitle:
-      'Turn .stp engineering solids into watertight .stl files ready for Bambu Studio, PrusaSlicer, and Cura.',
-    keywords: ['stp to stl', 'convert stp to stl online', 'stp to stl free'],
-    howToSteps: [
-      'Drop your .stp file into the browser converter.',
-      'Verify bounding box size in mm and inspect surfaces.',
-      'Click Export STL to save your binary .stl mesh.',
-    ],
-    technicalHighlights: [
-      'Local Open CASCADE WebAssembly B-Rep tessellation.',
-      'Outputs compact binary STL preserving millimeter units.',
-      'NDA-safe: files never leave your computer.',
-    ],
-    faqs: COMMON_CAD_FAQS,
-    relatedSlugs: ['stp-viewer', 'step-to-stl', 'stp-to-obj'],
-  },
-  {
-    slug: 'stp-to-obj',
-    mode: 'converter',
-    acceptFormats: ['.stp', '.step'],
-    defaultExport: 'obj',
-    title: 'STP to OBJ Converter Online Free | ViewStep3D',
-    description:
-      'Convert .stp CAD assemblies into Wavefront .obj meshes locally in your browser for Blender, Maya, and Cinema 4D.',
-    h1: 'Online STP to OBJ Converter',
-    subtitle:
-      'Transform .stp engineering models into clean .obj meshes in your browser with zero server uploads.',
-    keywords: ['stp to obj', 'convert stp to obj online'],
-    howToSteps: [
-      'Drop your .stp file onto the canvas.',
-      'Inspect mesh parts in the 3D viewport.',
-      'Click Export OBJ to download.',
-    ],
-    technicalHighlights: [
-      'Client-side OCCT tessellation.',
-      'Compatible with Blender, Unity, and Unreal Engine.',
-      'No account or email required.',
-    ],
-    faqs: COMMON_CAD_FAQS,
-    relatedSlugs: ['stp-viewer', 'step-to-obj', 'stp-to-stl'],
-  },
-  {
-    slug: 'stp-to-glb',
-    mode: 'converter',
-    acceptFormats: ['.stp', '.step'],
-    defaultExport: 'glb',
-    title: 'STP to GLB Converter Online Free — CAD to glTF | ViewStep3D',
-    description:
-      'Convert .stp CAD models into lightweight .glb (glTF 2.0) files for Web 3D, AR, and Shopify locally in your browser.',
-    h1: 'Online STP to GLB Converter',
-    subtitle:
-      'Convert industrial .stp assemblies into web-ready .glb files preserving AP214/AP242 colors.',
-    keywords: ['stp to glb', 'stp to gltf converter'],
-    howToSteps: [
-      'Load your .stp CAD file.',
-      'Preview colors and part hierarchy.',
-      'Export to binary .glb instantly.',
-    ],
-    technicalHighlights: [
-      'Standard glTF 2.0 binary (.glb) output.',
-      'Retains part colors from AP214/AP242 STEP.',
-      '100% browser-side processing.',
-    ],
-    faqs: COMMON_CAD_FAQS,
-    relatedSlugs: ['glb-viewer', 'step-to-glb', 'stp-to-stl'],
+    relatedSlugs: ['step-viewer', 'windows-step-viewer', 'step-to-stl'],
   },
   {
     slug: 'iges-to-stl',
@@ -598,49 +474,25 @@ export const TOOLS: ToolConfig[] = [
     slug: 'cad-viewer',
     mode: 'viewer',
     acceptFormats: ['.step', '.stp', '.iges', '.igs', '.stl', '.obj', '.glb', '.3mf'],
-    title: 'CAD Viewer Online Free — Open STEP, IGES & STL | ViewStep3D',
+    title: 'Free Online 3D & CAD Viewer — Open STEP, STL, OBJ & GLB | ViewStep3D',
     description:
-      'CAD viewer online free for STEP, STP, IGES, STL, OBJ, and GLB files. Measure parts and section assemblies locally.',
-    h1: 'CAD Viewer Online Free',
+      'Free online 3D model and CAD viewer for STEP, STP, IGES, STL, OBJ, 3MF, and GLB files. Measure parts and section assemblies locally.',
+    h1: 'Free Online 3D & CAD Viewer',
     subtitle:
-      'Universal CAD viewer online free powered by Open CASCADE WebAssembly—inspect assemblies without plugins or uploads.',
-    keywords: ['cad viewer online free', 'cad viewer online', 'free cad file viewer'],
+      'Universal browser 3D & CAD viewer powered by Open CASCADE WebAssembly and Three.js—inspect assemblies and meshes without plugins or uploads.',
+    keywords: ['cad viewer online free', 'online 3d viewer', 'cad viewer online', '3d model viewer online', 'free cad file viewer'],
     howToSteps: [
-      'Drop any STEP, IGES, or STL CAD file.',
-      'Use Section plane, Part Tree, and Inspector.',
-      'Convert locally to STL, OBJ, or GLB.',
+      'Drop any STEP, IGES, STL, OBJ, 3MF, or GLB 3D file.',
+      'Use Section plane, Part Tree, and Inspector to measure dimensions in mm.',
+      'Convert locally to STL, OBJ, or GLB or launch AI Studio Render.',
     ],
     technicalHighlights: [
-      'Supports both B-Rep CAD and polygon meshes.',
-      'NDA-safe zero-upload architecture.',
-      'Works on Windows, Mac, and Linux.',
+      'Supports both B-Rep CAD solids and polygon meshes in one unified viewer.',
+      'NDA-safe zero-upload WebAssembly architecture.',
+      'Works on Windows, Mac, Linux, and mobile browsers with zero registration.',
     ],
     faqs: COMMON_CAD_FAQS,
-    relatedSlugs: ['step-viewer', 'stp-viewer', 'iges-viewer'],
-  },
-  {
-    slug: 'online-3d-viewer',
-    mode: 'viewer',
-    acceptFormats: ['.step', '.stp', '.iges', '.igs', '.stl', '.obj', '.glb', '.3mf'],
-    title: 'Online 3D Viewer — View STEP, STL, OBJ & GLB Free | ViewStep3D',
-    description:
-      'Fast, private online 3D model viewer for STEP, STL, OBJ, GLB, and 3MF files. Inspect meshes and render with AI.',
-    h1: 'Free Online 3D Model Viewer',
-    subtitle:
-      'Inspect engineering CAD assemblies and 3D print meshes in your browser with zero uploads.',
-    keywords: ['online 3d viewer', '3d model viewer online', 'free 3d viewer'],
-    howToSteps: [
-      'Drop your 3D file or paste a remote URL.',
-      'Inspect dimensions, parts, and cross-sections.',
-      'Export to STL/OBJ/GLB or launch AI Studio Render.',
-    ],
-    technicalHighlights: [
-      'Unified Three.js + Open CASCADE WebAssembly engine.',
-      'Zero ads, zero registration.',
-      'Built-in AI Studio Render bridge.',
-    ],
-    faqs: COMMON_CAD_FAQS,
-    relatedSlugs: ['step-viewer', 'stl-viewer', 'glb-viewer'],
+    relatedSlugs: ['step-viewer', 'stl-viewer', 'glb-viewer', 'iges-viewer'],
   },
   {
     slug: 'stl-repair',
@@ -689,46 +541,22 @@ export const TOOLS: ToolConfig[] = [
       'One-click bridge to AI Studio Render.',
     ],
     faqs: COMMON_CAD_FAQS,
-    relatedSlugs: ['glb-viewer', 'obj-viewer', 'online-3d-viewer'],
-  },
-  {
-    slug: 'igs-viewer',
-    mode: 'viewer',
-    acceptFormats: ['.igs', '.iges', '.step', '.stp'],
-    title: 'IGS File Viewer Online Free — Open .IGS CAD Files | ViewStep3D',
-    description:
-      'Free online IGS viewer. Open .igs and .iges CAD models in your browser via Open CASCADE WebAssembly and convert to STL/OBJ.',
-    h1: 'Free Online IGS File Viewer',
-    subtitle:
-      'View legacy .igs and .iges industrial CAD drawings in your browser tab and convert them locally to STL or OBJ.',
-    keywords: ['igs viewer', 'online igs viewer', 'file igs viewer'],
-    howToSteps: [
-      'Drop your .igs CAD file into the viewer.',
-      'Orbit, section, and measure dimensions in millimeters.',
-      'Export to binary .stl or .obj locally.',
-    ],
-    technicalHighlights: [
-      'Powered by Open CASCADE WebAssembly IGES kernel.',
-      'Zero uploads: ideal for proprietary tooling and molds.',
-      'Works on Windows, macOS, and Linux.',
-    ],
-    faqs: COMMON_CAD_FAQS,
-    relatedSlugs: ['iges-viewer', 'step-viewer', 'iges-to-stl'],
+    relatedSlugs: ['glb-viewer', 'obj-viewer', 'cad-viewer'],
   },
   {
     slug: 'image-to-stl',
     mode: 'converter',
     acceptFormats: ['.stl', '.obj', '.glb'],
     defaultExport: 'stl',
-    title: 'Image to STL AI Converter — Photo to 3D Print File | ViewStep3D',
+    title: 'Image, PNG & JPG to STL AI Converter — Photo to 3D Print | ViewStep3D',
     description:
-      'Convert 2D images and photos into 3D-printable STL files with AI. Inspect dimensions in mm and slice in Bambu Studio or Cura.',
-    h1: 'Free Image to STL AI Converter',
+      'Convert 2D PNG, JPG images, logos, and photos into 3D-printable STL files with AI. Inspect dimensions in mm and slice in Bambu Studio or Cura.',
+    h1: 'Free Image, PNG & JPG to STL AI Converter',
     subtitle:
-      'Turn photos, sketches, and logos into watertight .stl files for 3D printing—then verify scale right in your browser.',
-    keywords: ['image to stl', 'image to 3d print', '2d image to 3d model'],
+      'Turn PNG/JPG photos, sketches, and logos into watertight .stl files for 3D printing—then verify millimeter scale right in your browser.',
+    keywords: ['image to stl', 'png to stl', 'jpg to stl', 'image to 3d print', 'photo to 3d print'],
     howToSteps: [
-      'Launch our Image-to-3D AI Generator to upload your photo.',
+      'Launch our Image-to-3D AI Generator to upload your PNG or JPG photo.',
       'Preview the generated 3D model and check millimeter dimensions.',
       'Export a binary .stl file ready for 3D printing.',
     ],
@@ -738,7 +566,7 @@ export const TOOLS: ToolConfig[] = [
       'Includes 20 free starter credits on signup.',
     ],
     faqs: COMMON_CAD_FAQS,
-    relatedSlugs: ['png-to-stl', 'stl-viewer', 'stl-repair'],
+    relatedSlugs: ['stl-viewer', 'stl-repair', 'text-to-stl'],
   },
   {
     slug: 'gcode-viewer',
@@ -817,7 +645,7 @@ export const TOOLS: ToolConfig[] = [
       'Instant conversion to 3D-printable STL.',
     ],
     faqs: COMMON_CAD_FAQS,
-    relatedSlugs: ['stl-viewer', 'obj-viewer', 'online-3d-viewer'],
+    relatedSlugs: ['stl-viewer', 'obj-viewer', 'cad-viewer'],
   },
   {
     slug: 'stl-editor',
@@ -918,78 +746,36 @@ export const TOOLS: ToolConfig[] = [
     ],
     faqs: [
       {
-        q: 'Why can’t macOS Preview or Finder Quick Look open .STEP files?',
-        a: 'macOS Quick Look supports USDZ and basic OBJ meshes, but does not include an ISO 10303 B-Rep geometry kernel. ViewStep3D runs Open CASCADE in WebAssembly inside Safari or Chrome so you can open .step and .stp files on Mac without installing Parallels or Windows.',
+        q: 'How accurate are STEP file bounding-box and volume measurements in the browser?',
+        a: 'Open CASCADE WebAssembly reads the native ISO 10303 unit metadata (millimeters, centimeters, or inches) directly from your .step or .stp file and calculates exact X/Y/Z bounding dimensions, surface area, and mesh volume locally.',
       },
       {
-        q: 'Does it work natively on M1, M2, M3, and M4 Apple Silicon Macs?',
-        a: 'Yes. The WebAssembly CAD engine executes natively on Apple Silicon in an isolated Web Worker and uses Metal-backed WebGL for smooth orbiting even on multi-part assemblies.',
+        q: 'Can I inspect internal clearances and wall thickness inside an assembly?',
+        a: 'Yes. Enable the interactive Section Plane to slice along X, Y, or Z axes, and toggle individual sub-parts in the Assembly Tree to check hidden ribs, bosses, and clearances.',
       },
       {
-        q: 'Can I open a STEP email attachment on an iPad or iPhone?',
-        a: 'Yes. Save the .step or .stp attachment to Apple Files, open this page in Safari, and select the file to inspect dimensions or export STL/GLB directly on iOS/iPadOS.',
+        q: 'Can I switch measurement units between millimeters and inches?',
+        a: 'Yes. The engineering inspector lets you switch display units between mm, cm, m, and inches without modifying the underlying CAD geometry.',
       },
       {
-        q: 'Are my proprietary CAD files uploaded to any server?',
-        a: 'Never. All parsing happens locally inside your Mac browser tab, making it safe for NDA-protected mechanical drawings.',
+        q: 'Are my proprietary CAD files uploaded to measure them?',
+        a: 'Never. All parsing and dimensional calculations execute 100% client-side in an isolated browser Web Worker.',
       },
     ],
-    relatedSlugs: ['step-viewer', 'stp-viewer', 'step-to-stl'],
-  },
-  {
-    slug: 'view-step-without-cad',
-    mode: 'viewer',
-    acceptFormats: ['.step', '.stp', '.iges', '.igs'],
-    defaultExport: 'stl',
-    title: 'Open STEP File Without CAD Software (Free) | ViewStep3D',
-    description:
-      'Open and inspect .step and .stp files without SolidWorks, AutoCAD, or Fusion 360. Runs 100% locally in Chrome, Safari, or Edge.',
-    h1: 'Open STEP Files Without CAD Software',
-    subtitle:
-      'No SolidWorks or Fusion 360 license required. Drag and drop any .step or .stp assembly to orbit, zoom, and measure in your browser.',
-    keywords: ['view step file without cad', 'open step file without solidworks', 'open stp file free'],
-    howToSteps: [
-      'Drag your .step or .stp file into the browser window.',
-      'Rotate, pan, and inspect the 3D CAD assembly immediately.',
-      'Convert to STL, OBJ, or GLB for sharing or 3D printing.',
-    ],
-    technicalHighlights: [
-      'Works on Windows, macOS (Apple Silicon), Linux, and Chromebook.',
-      'Zero installation and zero cloud uploads.',
-      'Supports STEP AP203, AP214, and AP242.',
-    ],
-    faqs: [
-      {
-        q: 'Can I open a SolidWorks or Fusion 360 STEP file without paying for a CAD license?',
-        a: 'Yes. Procurement teams, CNC buyers, and clients can drop any .step or .stp export directly into the browser to inspect assemblies, hide covers, and verify dimensions with zero CAD software installed.',
-      },
-      {
-        q: 'How is this different from desktop viewers like eDrawings or FreeCAD?',
-        a: 'Desktop viewers require 1–4 GB downloads, admin installation rights, and frequent updates. ViewStep3D opens instantaneously in Chrome, Edge, or Safari with zero installation.',
-      },
-      {
-        q: 'Can I check part measurements before sending a STEP file to a machine shop?',
-        a: 'Yes. The inspector calculates exact X/Y/Z bounding box dimensions in mm or inches, surface area, and estimated solid volume locally.',
-      },
-      {
-        q: 'Does it work on company-managed laptops or Chromebooks?',
-        a: 'Yes. Because nothing is installed and no files leave your browser tab, it works cleanly on locked-down corporate Windows laptops, Macs, and Chromebooks.',
-      },
-    ],
-    relatedSlugs: ['step-viewer', 'mac-step-viewer', 'cad-viewer'],
+    relatedSlugs: ['step-viewer', 'view-step-file-online', 'step-to-stl'],
   },
   {
     slug: 'view-step-file-online',
     mode: 'viewer',
     acceptFormats: ['.step', '.stp', '.iges', '.igs', '.stl', '.obj', '.glb', '.3mf'],
     defaultExport: 'stl',
-    title: 'View STEP File Online Free (.STEP & .STP) | ViewStep3D',
+    title: 'View STEP File Online Free Without CAD Software (.STEP & .STP) | ViewStep3D',
     description:
-      'View STEP file online with zero uploads or CAD software. Open .step and .stp assemblies in Chrome, Safari, or Edge, measure in mm, and export to STL/GLB.',
-    h1: 'View STEP File Online Free',
+      'View and open .step and .stp files online without SolidWorks, AutoCAD, or Fusion 360. Runs 100% locally in Chrome, Safari, or Edge with mm measurement and STL/GLB export.',
+    h1: 'View STEP File Online Free (Without CAD Software)',
     subtitle:
-      'Instantly view STEP (.step, .stp) 3D CAD models in your browser tab using Open CASCADE WebAssembly—100% private and NDA-safe.',
-    keywords: ['view step file online', 'open step file online', 'free step file viewer online', 'step file viewer'],
+      'No SolidWorks or Fusion 360 license required. Open and measure ISO 10303 (.step, .stp) 3D CAD assemblies right in your browser tab—100% private and NDA-safe.',
+    keywords: ['view step file online', 'view step file without cad', 'open step file online', 'open step file without solidworks', 'free step file viewer online'],
     howToSteps: [
       'Drop your .step or .stp file onto the viewer canvas.',
       'Orbit, zoom, inspect the assembly tree, and check dimensions in millimeters.',
@@ -997,10 +783,14 @@ export const TOOLS: ToolConfig[] = [
     ],
     technicalHighlights: [
       'Zero server upload: all B-Rep tessellation happens locally in a Web Worker.',
-      'Supports AP203, AP214, and AP242 STEP assemblies up to 100 MB.',
+      'Supports AP203, AP214, and AP242 STEP assemblies up to 100 MB on Windows, Mac, and Chromebook.',
       'Instant cross-section slicing and millimeter bounding-box inspection.',
     ],
     faqs: [
+      {
+        q: 'Can I open a SolidWorks or Fusion 360 STEP file without paying for a CAD license?',
+        a: 'Yes. Procurement teams, CNC buyers, and clients can drop any .step or .stp export directly into the browser to inspect assemblies, hide covers, and verify dimensions with zero CAD software installed.',
+      },
       {
         q: 'How is an online STEP viewer safe for confidential NDA drawings?',
         a: 'Unlike cloud viewers that upload your STEP file to remote AWS/Azure servers for conversion, ViewStep3D runs the Open CASCADE kernel locally inside your browser tab via WebAssembly. You can even disconnect Wi-Fi after the page loads and it still works.',
@@ -1010,15 +800,11 @@ export const TOOLS: ToolConfig[] = [
         a: 'You can inspect .step and .stp assemblies up to 100 MB locally. Large assemblies tessellate in a background Web Worker so the browser tab stays responsive.',
       },
       {
-        q: 'Can I slice cross-sections and inspect internal geometry online?',
-        a: 'Yes. Toggle the Section Plane control in the toolbar to cut through enclosures and inspect internal wall thickness, ribs, and clearances.',
-      },
-      {
-        q: 'Can I convert the STEP file to STL or GLB right after viewing?',
-        a: 'Yes. Click STL, OBJ, or GLB in the right-hand export panel to download the converted mesh immediately without re-uploading.',
+        q: 'Can I slice cross-sections and convert the STEP file to STL or GLB?',
+        a: 'Yes. Toggle the Section Plane control to inspect internal geometry, and click STL, OBJ, or GLB in the export panel to download the converted mesh immediately without re-uploading.',
       },
     ],
-    relatedSlugs: ['step-viewer', 'view-step-without-cad', 'measure-step-file', 'step-to-stl'],
+    relatedSlugs: ['step-viewer', 'measure-step-file', 'mac-step-viewer', 'step-to-stl'],
   },
   {
     slug: 'windows-step-viewer',

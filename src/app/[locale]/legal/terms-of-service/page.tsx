@@ -142,7 +142,7 @@ export default async function TermsOfServicePage({
           </Link>
           ,{' '}
           <Link
-            href={localePath(locale, '/png-to-stl')}
+            href={localePath(locale, '/image-to-stl')}
             className="text-indigo-600 underline hover:text-indigo-700"
           >
             PNG / Photo to STL

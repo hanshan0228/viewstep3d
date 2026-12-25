@@ -65,8 +65,16 @@ const API_ROUTES = {
 } as unknown as Record<string, RouteModule>;
 
 const LEGACY_REDIRECTS: Record<string, string> = {
-  '/jpeg-to-stl': '/png-to-stl',
-  '/3d-visualizer': '/online-3d-viewer',
+  '/jpeg-to-stl': '/image-to-stl',
+  '/png-to-stl': '/image-to-stl',
+  '/3d-visualizer': '/cad-viewer',
+  '/online-3d-viewer': '/cad-viewer',
+  '/stp-viewer': '/step-viewer',
+  '/stp-to-stl': '/step-to-stl',
+  '/stp-to-obj': '/step-to-obj',
+  '/stp-to-glb': '/step-to-glb',
+  '/igs-viewer': '/iges-viewer',
+  '/view-step-without-cad': '/view-step-file-online',
   '/3mf-to-obj': '/3mf-to-stl',
   '/glb-to-obj': '/glb-to-stl',
   '/iges-to-glb': '/iges-to-stl',
@@ -79,8 +87,16 @@ const LEGACY_REDIRECTS: Record<string, string> = {
 };
 
 const LOCALIZED_LEGACY_SLUGS: Record<string, string> = {
-  'jpeg-to-stl': 'png-to-stl',
-  '3d-visualizer': 'online-3d-viewer',
+  'jpeg-to-stl': 'image-to-stl',
+  'png-to-stl': 'image-to-stl',
+  '3d-visualizer': 'cad-viewer',
+  'online-3d-viewer': 'cad-viewer',
+  'stp-viewer': 'step-viewer',
+  'stp-to-stl': 'step-to-stl',
+  'stp-to-obj': 'step-to-obj',
+  'stp-to-glb': 'step-to-glb',
+  'igs-viewer': 'iges-viewer',
+  'view-step-without-cad': 'view-step-file-online',
   '3mf-to-obj': '3mf-to-stl',
   'glb-to-obj': 'glb-to-stl',
   'iges-to-glb': 'iges-to-stl',
@@ -140,7 +156,11 @@ export default {
       return Response.redirect(`${url.origin}/${localizedLegacy[1]}/${targetSlug}${url.search}`, 301);
     }
 
-    const legacyTarget = LEGACY_REDIRECTS[url.pathname];
+    const cleanPath =
+      url.pathname.length > 1 && url.pathname.endsWith('/')
+        ? url.pathname.slice(0, -1)
+        : url.pathname;
+    const legacyTarget = LEGACY_REDIRECTS[cleanPath];
     if (legacyTarget) {
       return Response.redirect(`${url.origin}${legacyTarget}${url.search}`, 301);
     }

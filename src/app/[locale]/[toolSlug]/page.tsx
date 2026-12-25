@@ -72,7 +72,7 @@ export async function generateMetadata({
 type ToolFamily = 'cad_brep' | 'print_mesh' | 'asset_3d' | 'ai_mesh';
 
 function getToolFamily(slug: string): ToolFamily {
-  if (slug === 'png-to-stl' || slug === 'image-to-stl' || slug === 'text-to-stl') {
+  if (slug === 'image-to-stl' || slug === 'text-to-stl') {
     return 'ai_mesh';
   }
   if (
@@ -632,7 +632,7 @@ export default async function ToolPage({
         <p className="mt-3 text-base text-slate-600">{tool.subtitle}</p>
       </div>
 
-      {(tool.slug === 'png-to-stl' || tool.slug === 'image-to-stl') && (
+      {tool.slug === 'image-to-stl' && (
         <div className="mx-auto mt-6 max-w-3xl rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 text-xs leading-relaxed text-slate-700">
           <p className="font-semibold text-slate-900">
             Source Material &amp; Likeness Authorization Notice
