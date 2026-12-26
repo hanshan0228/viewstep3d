@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Check, Sparkles } from 'lucide-react';
-import { LOCALES, localePath, type Locale } from '@/config/site';
+import { LOCALES, type Locale } from '@/config/site';
 
 interface PlanCopy {
   id: 'free' | 'starter' | 'pro' | 'studio';
@@ -443,28 +443,44 @@ export default function PricingPage() {
   const copy = PRICING_COPY[locale];
 
   const [activated, setActivated] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
 
   async function handleCheckout(planId: string) {
     if (planId === 'free') {
-      window.location.href = localePath(locale, '/step-viewer');
+      window.location.href = '/step-viewer';
       return;
     }
-    const res = await fetch('/api/billing/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan: planId }),
-    });
-    if (res.status === 401) {
-      window.location.href = localePath(locale, '/login');
-      return;
-    }
-    const data = await res.json();
-    if (data.checkoutUrl) {
-      window.location.href = data.checkoutUrl;
-      return;
-    }
-    if (res.ok) {
-      setActivated(`Activated ${planId.toUpperCase()}! Current credits: ${data.credits}`);
+    setError(null);
+    setLoadingPlan(planId);
+    try {
+      const res = await fetch('/api/billing/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: planId }),
+      });
+      if (res.status === 401) {
+        window.location.href = `/login?next=${encodeURIComponent('/pricing')}`;
+        return;
+      }
+      const data = (await res.json().catch(() => ({}))) as {
+        checkoutUrl?: string;
+        credits?: number;
+        error?: string;
+      };
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+        return;
+      }
+      if (res.ok) {
+        setActivated(`Activated ${planId.toUpperCase()}! Current credits: ${data.credits}`);
+      } else {
+        setError(data.error || 'Unable to start checkout right now. Please try again or contact support.');
+      }
+    } catch {
+      setError('Network error while starting checkout. Please try again.');
+    } finally {
+      setLoadingPlan(null);
     }
   }
 
@@ -478,6 +494,11 @@ export default function PricingPage() {
         {activated && (
           <div className="mt-4 rounded-xl border border-emerald-500/40 bg-emerald-50 px-4 py-2 text-xs text-emerald-700">
             {activated}
+          </div>
+        )}
+        {error && (
+          <div className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-2 text-xs text-red-700">
+            {error}
           </div>
         )}
       </div>
@@ -518,15 +539,16 @@ export default function PricingPage() {
             </div>
 
             <button
+              disabled={loadingPlan !== null}
               onClick={() => handleCheckout(p.id)}
-              className={`mt-6 flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition ${
+              className={`mt-6 flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition disabled:opacity-60 ${
                 p.highlight
                   ? 'bg-indigo-600 text-white hover:bg-indigo-500'
                   : 'border border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200'
               }`}
             >
               {p.highlight && <Sparkles className="h-3.5 w-3.5" />}
-              {p.cta}
+              {loadingPlan === p.id ? 'Redirecting...' : p.cta}
             </button>
           </div>
         ))}

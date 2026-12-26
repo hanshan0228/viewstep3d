@@ -59,13 +59,13 @@ export function Navbar({ locale, dict }: NavbarProps) {
 
           <nav className="hidden items-center gap-5 text-sm text-slate-700 md:flex">
             <Link
-              href={localePath(locale, '/step-viewer')}
+              href="/step-viewer"
               className="transition hover:text-slate-950"
             >
               {dict.nav.viewer}
             </Link>
             <Link
-              href={localePath(locale, '/step-to-stl')}
+              href="/step-to-stl"
               className="transition hover:text-slate-950"
             >
               {dict.nav.converter}
@@ -97,7 +97,7 @@ export function Navbar({ locale, dict }: NavbarProps) {
               {dict.nav.blog}
             </Link>
             <Link
-              href={localePath(locale, '/pricing')}
+              href="/pricing"
               className="transition hover:text-slate-950"
             >
               {dict.nav.pricing}

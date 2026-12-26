@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { SITE_NAME, buildEnglishOnlyMetadata, type Locale } from '@/config/site';
+import { SITE_NAME, SITE_URL, buildEnglishOnlyMetadata, type Locale } from '@/config/site';
+import { JsonLd } from '@/components/seo/JsonLd';
 
 export async function generateMetadata({
   params,
@@ -16,6 +17,26 @@ export async function generateMetadata({
   );
 }
 
+const PRICING_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: SITE_NAME,
+  applicationCategory: 'DesignApplication',
+  operatingSystem: 'Web Browser',
+  url: `${SITE_URL}/pricing`,
+  offers: [
+    { '@type': 'Offer', name: 'Free CAD Tools', price: '0', priceCurrency: 'USD' },
+    { '@type': 'Offer', name: 'Starter Pack (50 Credits)', price: '4.90', priceCurrency: 'USD' },
+    { '@type': 'Offer', name: 'Pro Studio Monthly', price: '14.90', priceCurrency: 'USD' },
+    { '@type': 'Offer', name: 'Studio Annual', price: '118.80', priceCurrency: 'USD' },
+  ],
+};
+
 export default function PricingLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return (
+    <>
+      <JsonLd data={PRICING_SCHEMA} />
+      {children}
+    </>
+  );
 }

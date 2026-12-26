@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { localePath, type Locale } from '@/config/site';
+import { type Locale } from '@/config/site';
 import type { Dictionary } from '@/config/i18n';
 import { TOOLS } from '@/config/tools';
 import { localizeTool } from '@/config/tools-i18n';
@@ -43,7 +43,7 @@ export function Footer({ locale, dict }: FooterProps) {
               return (
                 <li key={t.slug}>
                   <Link
-                    href={localePath(locale, `/${t.slug}`)}
+                    href={`/${t.slug}`}
                     className="hover:text-slate-950"
                   >
                     {t.h1}
@@ -62,7 +62,7 @@ export function Footer({ locale, dict }: FooterProps) {
               return (
                 <li key={t.slug}>
                   <Link
-                    href={localePath(locale, `/${t.slug}`)}
+                    href={`/${t.slug}`}
                     className="hover:text-slate-950"
                   >
                     {t.h1}

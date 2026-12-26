@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Sparkles, Loader2, Download, CheckCircle2 } from 'lucide-react';
 import { DownloadGateModal } from '@/components/billing/DownloadGateModal';
-import { LOCALES, localePath, type Locale } from '@/config/site';
+import { LOCALES, type Locale } from '@/config/site';
 import { uploadReferenceAsset } from '@/lib/upload';
 
 const PRESETS = [
@@ -73,7 +73,7 @@ export default function AiRenderPage() {
         const snapBlob = await snapRes.blob();
         const uploaded = await uploadReferenceAsset(snapBlob, 'cad-viewport.png');
         if (uploaded.unauthorized) {
-          window.location.href = localePath(locale, '/login');
+          window.location.href = `/login?next=${encodeURIComponent('/ai/ai-render')}`;
           return;
         }
         inputUrl = uploaded.inputUrl;
@@ -92,7 +92,7 @@ export default function AiRenderPage() {
         }),
       });
       if (res.status === 401) {
-        window.location.href = localePath(locale, '/login');
+        window.location.href = `/login?next=${encodeURIComponent('/ai/ai-render')}`;
         return;
       }
       if (res.status === 402) {
@@ -118,7 +118,7 @@ export default function AiRenderPage() {
     if (!jobId) return;
     const res = await fetch(`/api/download?jobId=${jobId}`);
     if (res.status === 401) {
-      window.location.href = localePath(locale, '/login');
+      window.location.href = `/login?next=${encodeURIComponent('/ai/ai-render')}`;
       return;
     }
     if (res.status === 402) {
@@ -209,13 +209,13 @@ export default function AiRenderPage() {
           <p className="text-[11px] leading-relaxed text-slate-500">
             All prompts are pre-screened for content safety under our{' '}
             <Link
-              href={localePath(locale, '/legal/acceptable-use-policy')}
+              href="/legal/acceptable-use-policy"
               className="text-indigo-600 underline"
             >
               Acceptable Use Policy
             </Link>
             .{' '}
-            <Link href={localePath(locale, '/contact#report')} className="underline">
+            <Link href="/contact#report" className="underline">
               Report abuse
             </Link>
             .
@@ -261,6 +261,72 @@ export default function AiRenderPage() {
           </button>
         </div>
       </div>
+
+      <section className="mt-14 grid gap-6 md:grid-cols-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <h2 className="text-lg font-bold text-slate-900">
+            How to Get Clean Photorealistic CAD Product Renders
+          </h2>
+          <ol className="mt-3 space-y-2.5 text-sm leading-relaxed text-slate-700">
+            <li>
+              <strong className="text-slate-900">1. Frame an Isometric View:</strong> Open your
+              .STEP, .STL, or .GLB model in our{' '}
+              <Link href="/step-viewer" className="font-medium text-indigo-600 underline">
+                Online STEP Viewer
+              </Link>
+              , click ISO or orbit to a 3/4 hero angle with generous margin, then click AI Studio Render.
+            </li>
+            <li>
+              <strong className="text-slate-900">2. Specify Physical Finishes:</strong> Describe
+              real manufacturing surfaces—bead-blasted 6061 aluminum, matte SLS nylon PA12, clear
+              polycarbonate, or machined titanium—alongside lighting (softbox, rim light, dark studio).
+            </li>
+            <li>
+              <strong className="text-slate-900">3. Export 4K Marketing Visuals:</strong> Download
+              high-resolution PNG renders for Kickstarter pages, hardware pitch decks, Shopify listings,
+              and client design sign-offs without setting up KeyShot or Blender Cycles scenes.
+            </li>
+          </ol>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <h2 className="text-lg font-bold text-slate-900">
+            AI CAD Render vs. Traditional Offline Raytracing
+          </h2>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-xs text-slate-700">
+              <thead className="border-b border-slate-200 text-slate-900">
+                <tr>
+                  <th className="py-2 pr-3">Workflow</th>
+                  <th className="py-2 pr-3">Setup Time</th>
+                  <th className="py-2">Best Use Case</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                <tr>
+                  <td className="py-2 pr-3 font-medium text-slate-900">ViewStep3D AI Render</td>
+                  <td className="py-2 pr-3">10–20 seconds</td>
+                  <td className="py-2">Concept reviews, pitch decks, CMF finish exploration</td>
+                </tr>
+                <tr>
+                  <td className="py-2 pr-3 font-medium text-slate-900">KeyShot / Blender Cycles</td>
+                  <td className="py-2 pr-3">30–120 minutes</td>
+                  <td className="py-2">Pixel-exact optical glass, custom UV decals, animations</td>
+                </tr>
+                <tr>
+                  <td className="py-2 pr-3 font-medium text-slate-900">Local WebGL Viewport</td>
+                  <td className="py-2 pr-3">Instant (Free)</td>
+                  <td className="py-2">NDA engineering checks, section cuts, mm measurements</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-slate-600">
+            Privacy note: Your CAD file is never uploaded—only the 2D viewport snapshot you explicitly
+            send to AI Studio Render is transmitted to the cloud rendering model.
+          </p>
+        </div>
+      </section>
 
       <DownloadGateModal
         open={gateOpen}

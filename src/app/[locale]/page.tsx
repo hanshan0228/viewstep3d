@@ -7,7 +7,6 @@ import {
   SITE_NAME,
   SITE_URL,
   absoluteLocaleUrl,
-  localePath,
   type Locale,
 } from '@/config/site';
 import { getDictionary } from '@/config/i18n';
@@ -214,7 +213,7 @@ export default async function HomePage({
             return (
               <Link
                 key={tool.slug}
-                href={localePath(locale, `/${tool.slug}`)}
+                href={`/${tool.slug}`}
                 className="group rounded-xl border border-slate-200 bg-white p-4 transition hover:border-indigo-500/60 hover:bg-white"
               >
                 <div className="flex items-center justify-between">

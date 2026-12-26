@@ -91,6 +91,12 @@ test('dist-cf/assets contains pre-rendered SEO, locale, WASM and 404 assets', ()
   assert.match(aiRenderHtml, /CNC Titanium/);
   assert.doesNotMatch(aiRenderHtml, /Preset 1/);
 
+  const zhHomeHtml = fs.readFileSync(path.join(assetsDir, 'zh.html'), 'utf8');
+  assert.doesNotMatch(
+    zhHomeHtml,
+    /href="\/zh\/[^"]+"/,
+    'Localized homepage should not link to noindex /zh/* inner pages'
+  );
   const sitemap = fs.readFileSync(path.join(assetsDir, 'sitemap.xml'), 'utf8');
   assert.match(sitemap, /https:\/\/viewstep3d\.com/);
   for (const consolidated of [
@@ -153,7 +159,9 @@ test('worker redirects www and /en prefix cleanly without touching API', async (
 
   const consolidatedRedirects = [
     ['https://viewstep3d.com/stp-viewer', 'https://viewstep3d.com/step-viewer'],
+    ['https://viewstep3d.com/stp-viewer/', 'https://viewstep3d.com/step-viewer'],
     ['https://viewstep3d.com/de/stp-viewer', 'https://viewstep3d.com/de/step-viewer'],
+    ['https://viewstep3d.com/de/stp-viewer/', 'https://viewstep3d.com/de/step-viewer'],
     ['https://viewstep3d.com/stp-to-stl', 'https://viewstep3d.com/step-to-stl'],
     ['https://viewstep3d.com/stp-to-obj', 'https://viewstep3d.com/step-to-obj'],
     ['https://viewstep3d.com/stp-to-glb', 'https://viewstep3d.com/step-to-glb'],
@@ -165,6 +173,7 @@ test('worker redirects www and /en prefix cleanly without touching API', async (
     ['https://viewstep3d.com/view-step-without-cad', 'https://viewstep3d.com/view-step-file-online'],
     ['https://viewstep3d.com/ja/view-step-without-cad', 'https://viewstep3d.com/ja/view-step-file-online'],
     ['https://viewstep3d.com/zh/blog/fix-non-manifold-edges-and-watertight-stl-online', 'https://viewstep3d.com/stl-repair'],
+    ['https://viewstep3d.com/zh/blog/fix-non-manifold-edges-and-watertight-stl-online/', 'https://viewstep3d.com/stl-repair'],
     ['https://viewstep3d.com/es/blog/what-is-a-glb-file-gltf-explained', 'https://viewstep3d.com/glb-viewer'],
     ['https://viewstep3d.com/fr/blog/sharecad-and-autodesk-viewer-alternatives', 'https://viewstep3d.com/step-viewer'],
   ];
