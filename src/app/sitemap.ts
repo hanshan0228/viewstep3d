@@ -7,29 +7,36 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
   const entries: MetadataRoute.Sitemap = [];
 
-  // Pages with genuine 6-locale localization
-  const localizedPaths = ['/', '/pricing', ...TOOLS.map((t) => `/${t.slug}`)];
+  // Only the homepage has bespoke 6-locale marketing copy; emit reciprocal hreflang for it.
+  const homeLanguages: Record<string, string> = {};
+  for (const loc of LOCALES) {
+    homeLanguages[loc] = absoluteLocaleUrl(loc, '/');
+  }
+  homeLanguages['x-default'] = absoluteLocaleUrl('en', '/');
 
-  for (const path of localizedPaths) {
-    const languages: Record<string, string> = {};
-    for (const loc of LOCALES) {
-      languages[loc] = absoluteLocaleUrl(loc, path);
-    }
-    languages['x-default'] = absoluteLocaleUrl('en', path);
-
-    for (const loc of LOCALES) {
-      entries.push({
-        url: absoluteLocaleUrl(loc, path),
-        lastModified: now,
-        changeFrequency: path === '/' ? 'daily' : 'weekly',
-        priority: path === '/' || path === '/step-viewer' ? 1.0 : 0.8,
-        alternates: { languages },
-      });
-    }
+  for (const loc of LOCALES) {
+    entries.push({
+      url: absoluteLocaleUrl(loc, '/'),
+      lastModified: now,
+      changeFrequency: 'daily',
+      priority: loc === 'en' ? 1.0 : 0.9,
+      alternates: { languages: homeLanguages },
+    });
   }
 
-  // English-only high-value tools, AI pages & guides (avoid submitting untranslated duplicates)
+  // Canonical English tool pages (non-English tool routes are noindex + canonical to en)
+  for (const tool of TOOLS) {
+    entries.push({
+      url: absoluteLocaleUrl('en', `/${tool.slug}`),
+      lastModified: now,
+      changeFrequency: 'weekly',
+      priority: tool.slug === 'step-viewer' || tool.slug === 'step-to-stl' ? 1.0 : 0.85,
+    });
+  }
+
+  // English-only high-value utilities, AI pages, pricing & engineering guides
   const englishOnlyPaths = [
+    '/pricing',
     '/svg-to-stl',
     '/lithophane-maker',
     '/3d-print-calculator',

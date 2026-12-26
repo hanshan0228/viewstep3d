@@ -83,7 +83,13 @@ const LEGACY_REDIRECTS: Record<string, string> = {
   '/blog/sharecad-and-autodesk-viewer-alternatives': '/step-viewer',
   '/blog/what-are-stl-files-3d-printing-guide': '/stl-viewer',
   '/blog/what-is-a-glb-file-gltf-explained': '/glb-viewer',
-  '/fr/blog/sharecad-and-autodesk-viewer-alternatives': '/fr/step-viewer',
+};
+
+const LOCALIZED_LEGACY_BLOGS: Record<string, string> = {
+  'fix-non-manifold-edges-and-watertight-stl-online': '/stl-repair',
+  'sharecad-and-autodesk-viewer-alternatives': '/step-viewer',
+  'what-are-stl-files-3d-printing-guide': '/stl-viewer',
+  'what-is-a-glb-file-gltf-explained': '/glb-viewer',
 };
 
 const LOCALIZED_LEGACY_SLUGS: Record<string, string> = {
@@ -148,6 +154,12 @@ export default {
     if (url.pathname === '/en' || url.pathname.startsWith('/en/')) {
       url.pathname = url.pathname.slice(3) || '/';
       return Response.redirect(url.href, 308);
+    }
+
+    const localizedLegacyBlog = url.pathname.match(/^\/(de|ja|zh|es|fr)\/blog\/([a-z0-9-]+)\/?$/);
+    if (localizedLegacyBlog && LOCALIZED_LEGACY_BLOGS[localizedLegacyBlog[2]]) {
+      const targetPath = LOCALIZED_LEGACY_BLOGS[localizedLegacyBlog[2]];
+      return Response.redirect(`${url.origin}${targetPath}${url.search}`, 301);
     }
 
     const localizedLegacy = url.pathname.match(/^\/(de|ja|zh|es|fr)\/([a-z0-9-]+)\/?$/);

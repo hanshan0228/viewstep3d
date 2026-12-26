@@ -327,8 +327,14 @@ function extractFormatLabel(slug: string): { from: string; to?: string; kind?: '
   }
   if (slug === 'mac-step-viewer') return { from: 'STEP (Mac)' };
   if (slug === 'windows-step-viewer') return { from: 'STEP / STL (Windows)' };
-  if (slug === 'measure-step-file' || slug === 'view-step-file-online') {
-    return { from: 'STEP' };
+  if (slug === 'measure-step-file') {
+    return { from: 'STEP (Measure)' };
+  }
+  if (slug === 'view-step-file-online') {
+    return { from: 'STEP (No CAD)' };
+  }
+  if (slug === 'stl-to-step') {
+    return { from: 'STL', to: 'STEP' };
   }
   if (slug === 'gcode-viewer') return { from: 'G-Code' };
   const fmt = slug.replace('-viewer', '').toUpperCase();
@@ -339,10 +345,10 @@ export function localizeTool(tool: ToolConfig, locale: Locale): ToolConfig {
   if (locale === 'en') return tool;
   const tpl = LOCALE_TEMPLATES[locale];
   const { from, to, kind } = extractFormatLabel(tool.slug);
-  const steps =
-    tool.mode === 'converter' && to
-      ? LOCALIZED_STEPS[locale].converter(from, to)
-      : LOCALIZED_STEPS[locale].viewer(from);
+  const isConverter = (tool.mode === 'converter' || tool.slug === 'stl-to-step') && Boolean(to);
+  const steps = isConverter && to
+    ? LOCALIZED_STEPS[locale].converter(from, to)
+    : LOCALIZED_STEPS[locale].viewer(from);
   const highlights = LOCALIZED_HIGHLIGHTS[locale];
   const faqs = LOCALIZED_FAQS[locale];
 
@@ -372,7 +378,7 @@ export function localizeTool(tool: ToolConfig, locale: Locale): ToolConfig {
     };
   }
 
-  if (tool.mode === 'converter' && to) {
+  if (isConverter && to) {
     return {
       ...tool,
       title: tpl.convTitle(from, to),

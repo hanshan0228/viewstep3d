@@ -19,29 +19,6 @@ export interface ToolConfig {
   relatedSlugs: string[];
 }
 
-const COMMON_CAD_FAQS: FaqItem[] = [
-  {
-    q: 'Is my CAD file uploaded to a remote server?',
-    a: 'No. ViewStep3D runs the Open CASCADE geometry kernel compiled to WebAssembly directly inside a local browser Web Worker. Your .step, .stp, and .stl files never leave your computer.',
-  },
-  {
-    q: 'What is the difference between .STEP and .STP files?',
-    a: 'There is no structural difference. Both .step and .stp are standard extensions for ISO 10303 (Standard for the Exchange of Product Model Data), and our viewer opens AP203, AP214, and AP242 schemas seamlessly.',
-  },
-  {
-    q: 'Why does my STEP assembly show no colors or only one merged body?',
-    a: 'When exporting from SolidWorks, Fusion 360, or Creo, choose STEP AP214 or AP242 instead of AP203. AP203 strips color attributes and sometimes flattens assembly hierarchies.',
-  },
-  {
-    q: 'Can I measure dimensions and volume accurately?',
-    a: 'Yes. The inspector panel computes exact bounding box dimensions (width, depth, height in mm, cm, m, or inches), triangle count, surface area, and estimated closed-solid volume.',
-  },
-  {
-    q: 'How do I open STEP files on a Mac, iPad, or iPhone?',
-    a: 'macOS Preview and iOS Quick Look do not support STEP files natively. Simply open this page in Safari or Chrome and drop your file to inspect it locally without installing desktop CAD suites.',
-  },
-];
-
 export const TOOLS: ToolConfig[] = [
   {
     slug: 'step-viewer',
@@ -64,7 +41,24 @@ export const TOOLS: ToolConfig[] = [
       'Supports AP203, AP214, and AP242 STEP schemas including per-part colors and assembly names.',
       'Zero server upload: NDA-safe for proprietary mechanical engineering and CNC manufacturing drawings.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'What is the difference between .STEP and .STP file extensions?',
+        a: 'There is no structural difference. Both .step and .stp refer to ISO 10303 CAD exchange files, and this viewer parses AP203, AP214, and AP242 schemas identically.',
+      },
+      {
+        q: 'Why does my STEP assembly open in gray or as one merged body?',
+        a: 'STEP AP203 omits face color attributes and often flattens sub-assemblies. Re-export from SolidWorks, Fusion 360, or Creo using STEP AP214 or AP242 to keep part colors and hierarchy intact.',
+      },
+      {
+        q: 'Does this online STEP viewer upload my CAD drawings to a server?',
+        a: 'No. The Open CASCADE WebAssembly kernel executes locally inside a browser Web Worker, so proprietary assemblies remain on your computer—even if you disconnect from the internet after loading the page.',
+      },
+      {
+        q: 'Can I hide outer covers and measure individual sub-parts inside a STEP assembly?',
+        a: 'Yes. Open the Assembly Tree to toggle visibility per part, drag the Section Plane slider to slice through enclosures, and check exact bounding-box dimensions in mm or inches.',
+      },
+    ],
     relatedSlugs: ['step-to-stl', 'step-to-obj', 'step-to-glb', 'mac-step-viewer'],
   },
   {
@@ -88,7 +82,24 @@ export const TOOLS: ToolConfig[] = [
       'Calculates triangle count, surface area, and estimated volume locally.',
       'One-click bridge to AI Product Studio for portfolio-grade 3D renders.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Can this STL viewer open both Binary and ASCII .stl files?',
+        a: 'Yes. The browser parser automatically detects whether your STL file is compact Binary or plain-text ASCII and renders it immediately via WebGL without uploading to a server.',
+      },
+      {
+        q: 'Why do STL files sometimes appear 25.4x too small in 3D print slicers?',
+        a: 'The STL format does not store unit metadata (millimeters vs. inches). Check the X/Y/Z bounding box in millimeters here first so you know whether a part exported in inches needs 2540% scaling in Cura or Bambu Studio.',
+      },
+      {
+        q: 'How can I inspect wall thickness and hollow interiors inside an STL model?',
+        a: 'Enable the Section Plane tool to slice through the mesh along X, Y, or Z axes, and toggle Wireframe overlay to verify triangle density on curved surfaces.',
+      },
+      {
+        q: 'Does viewing an STL file preserve colors or textures?',
+        a: 'Standard STL stores raw triangle geometry without color or UV textures. If your multi-color 3D print model uses embedded colors, open it as a .3MF or .GLB file instead.',
+      },
+    ],
     relatedSlugs: ['3mf-viewer', 'step-to-stl', 'obj-to-stl', 'image-to-stl'],
   },
   {
@@ -112,7 +123,24 @@ export const TOOLS: ToolConfig[] = [
       'Zero server upload; ideal for game dev and e-commerce asset QA.',
       'Direct export to 3D-printable STL format.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'What is the difference between .GLB and .glTF files?',
+        a: 'A .glb file packs JSON scene metadata, binary mesh buffers, and PBR textures into a single portable binary container, whereas .gltf often references external .bin and texture images.',
+      },
+      {
+        q: 'Can I inspect polygon count and mesh hierarchy for Three.js or Shopify 3D?',
+        a: 'Yes. The Inspector reports total triangle count, bounding-box dimensions, and individual scene nodes so you can QA asset budgets before publishing to web or AR Quick Look.',
+      },
+      {
+        q: 'Why does my GLB model look rotated or scaled differently from CAD?',
+        a: 'glTF 2.0 defines Y-up coordinates in meters, while CAD tools usually export Z-up in millimeters. Check the dimension readout here to verify orientation and scale before embedding.',
+      },
+      {
+        q: 'Can I convert a .GLB asset to 3D-printable STL directly in this viewer?',
+        a: 'Yes. Once your .glb loads in the viewport, click Export STL to serialize the mesh into a binary .stl file locally without uploading your asset.',
+      },
+    ],
     relatedSlugs: ['step-to-glb', 'stl-viewer', 'obj-to-stl'],
   },
   {
@@ -136,7 +164,24 @@ export const TOOLS: ToolConfig[] = [
       'Zero cloud uploads; fast inspection on Chromebooks and Macs.',
       'Converts 3MF models to legacy STL/OBJ formats.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Why are MakerWorld and Bambu Studio models distributed as .3MF instead of .STL?',
+        a: '3MF (3D Manufacturing Format) is a compressed XML zip package that stores exact millimeter units, multi-part plates, and material groups—avoiding the scale guesswork and huge file sizes of STL.',
+      },
+      {
+        q: 'Can I inspect a .3MF file without installing Bambu Studio or PrusaSlicer?',
+        a: 'Yes. Drag your .3mf archive directly into this browser page to preview every object in the package, check bounding dimensions, and slice cross-sections locally.',
+      },
+      {
+        q: 'Are slicer print profiles inside a .3MF file uploaded anywhere?',
+        a: 'No. The 3MF archive is unpacked entirely in browser memory on your device, keeping private print setups and custom parts offline.',
+      },
+      {
+        q: 'Can I extract a standard .STL mesh from a .3MF file?',
+        a: 'Yes. Click Export STL after loading your .3mf to save a universal binary STL compatible with legacy slicers, CNC CAM tools, and mesh editors.',
+      },
+    ],
     relatedSlugs: ['stl-viewer', 'step-to-stl', 'obj-to-stl'],
   },
   {
@@ -202,7 +247,24 @@ export const TOOLS: ToolConfig[] = [
       'Outputs compact binary STL files preserving millimeter scale.',
       'Lossy notice: STEP is parametric B-Rep while STL is a triangle mesh—keep your original STEP for future CAD edits.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Does converting STEP to STL keep exact millimeter dimensions for 3D printing?',
+        a: 'Yes. Open CASCADE reads the native ISO 10303 units in your .step or .stp file and outputs a millimeter-scaled binary STL ready for Bambu Studio, PrusaSlicer, OrcaSlicer, or Cura.',
+      },
+      {
+        q: 'Can I convert multi-part STEP assemblies into a single printable STL?',
+        a: 'Yes. All visible solids in the assembly are tessellated into one clean binary STL mesh. You can also hide fasteners or covers in the Assembly Tree before exporting.',
+      },
+      {
+        q: 'Why should I keep the original .STEP file after converting to .STL?',
+        a: 'STEP stores exact mathematical NURBS curves and parametric solids, whereas STL approximates surfaces with flat triangles. Always retain the .step source for CNC machining or future CAD edits.',
+      },
+      {
+        q: 'Is there a file-size queue or server upload during STEP-to-STL conversion?',
+        a: 'No. Tessellation runs locally inside a WebAssembly worker in your browser tab, so conversion finishes in seconds with zero cloud upload.',
+      },
+    ],
     relatedSlugs: ['step-viewer', 'step-to-obj', 'step-to-glb', 'stl-viewer'],
   },
   {
@@ -227,7 +289,24 @@ export const TOOLS: ToolConfig[] = [
       'Ready for import into Blender, Cinema 4D, Unity, and Unreal.',
       'Can be combined with AI Product Studio for instant photoreal renders.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'When should I convert STEP to OBJ instead of STL?',
+        a: 'Use OBJ when importing CAD geometry into DCC suites like Blender, Cinema 4D, Maya, or KeyShot. Unlike STL, Wavefront OBJ supports named object groups and vertex normals for smoother shading.',
+      },
+      {
+        q: 'Does STEP to OBJ preserve separate parts in a CAD assembly?',
+        a: 'Yes. Each tessellated solid from your STEP AP214/AP242 assembly is exported as a distinct mesh group so you can assign different materials in Blender or KeyShot.',
+      },
+      {
+        q: 'Why are units sometimes 1000x off when importing OBJ into Blender or Unreal?',
+        a: 'MCAD STEP files use millimeters while Blender and Unreal often expect meters or centimeters. Scale the imported OBJ by 0.001 (meters) or 0.1 (cm) on import.',
+      },
+      {
+        q: 'Are confidential STEP models uploaded to a remote converter server?',
+        a: 'Never. Open CASCADE WebAssembly tessellates your .step / .stp file entirely in local browser memory and writes the .obj straight to your Downloads folder.',
+      },
+    ],
     relatedSlugs: ['step-to-glb', 'step-to-stl', 'step-viewer'],
   },
   {
@@ -252,7 +331,24 @@ export const TOOLS: ToolConfig[] = [
       'Preserves material colors from STEP AP214/AP242 assemblies.',
       '100% browser-based with no file-size queue or email wall.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Why is GLB better than OBJ or STL for web 3D and Shopify product viewers?',
+        a: 'GLB (binary glTF 2.0) bundles mesh geometry, scene hierarchy, and PBR colors into one compact GPU-ready binary file that loads natively in Three.js, model-viewer, and Shopify 3D.',
+      },
+      {
+        q: 'Does converting STEP to GLB keep AP214 and AP242 part colors?',
+        a: 'Yes. Face and part color metadata from STEP AP214/AP242 exports is mapped to glTF PBR materials during local WebAssembly tessellation.',
+      },
+      {
+        q: 'Can I import the exported .GLB file directly into Blender, Unity, or PowerPoint?',
+        a: 'Yes. Standard glTF 2.0 binary (.glb) imports natively into Blender 4.x, Unity, Unreal Engine, and Microsoft PowerPoint 3D slides without extra plugins.',
+      },
+      {
+        q: 'Is my STEP assembly uploaded to convert it to GLB?',
+        a: 'No. Both B-Rep tessellation and binary GLB serialization happen locally inside your browser tab.',
+      },
+    ],
     relatedSlugs: ['glb-viewer', 'step-to-obj', 'step-to-stl'],
   },
   {
@@ -277,7 +373,24 @@ export const TOOLS: ToolConfig[] = [
       'No upload limits or server queues.',
       'Seamless handoff to 3D printing slicers.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Does converting OBJ to STL triangulate quads and n-gons automatically?',
+        a: 'Yes. Wavefront .obj models from Blender or Maya often contain quad or n-gon faces; our exporter automatically triangulates every face into a standard binary STL mesh.',
+      },
+      {
+        q: 'Will textures or .MTL materials carry over from OBJ into STL?',
+        a: 'No. The STL format stores pure 3D geometry only. If you need to keep PBR materials or color maps, convert your OBJ to GLB instead.',
+      },
+      {
+        q: 'Why does an OBJ converted to STL sometimes look tiny in Cura or PrusaSlicer?',
+        a: 'OBJ files lack embedded unit headers—a 10 cm part exported in meters reads as 0.1 mm in a slicer. Check the bounding box in mm here before slicing.',
+      },
+      {
+        q: 'Are large ZBrush or Blender .OBJ files uploaded to a server?',
+        a: 'No. Parsing and binary STL serialization run 100% locally in your browser with no email gate or upload queue.',
+      },
+    ],
     relatedSlugs: ['stl-viewer', 'step-to-stl', 'image-to-stl'],
   },
   {
@@ -343,7 +456,24 @@ export const TOOLS: ToolConfig[] = [
       'Handles trimmed NURBS surfaces.',
       'Zero cloud uploads.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Can I convert both .IGS and .IGES files to 3D-printable STL here?',
+        a: 'Yes. Both .igs and .iges extensions use the same Initial Graphics Exchange Specification; Open CASCADE WebAssembly tessellates both into binary STL locally.',
+      },
+      {
+        q: 'Why can an IGES-to-STL conversion show gaps or open shells in a slicer?',
+        a: 'Legacy IGES files often store disconnected NURBS surface patches rather than stitched B-Rep solids. Inspect the tessellated mesh in Wireframe mode before slicing.',
+      },
+      {
+        q: 'Should I export STEP instead of IGES when converting CAD models for 3D printing?',
+        a: 'If you have access to the original CAD software, exporting STEP AP214/AP242 yields cleaner watertight solids than IGES; otherwise this converter handles legacy IGES tooling directly.',
+      },
+      {
+        q: 'Are proprietary mold or CAM IGES files uploaded to a remote server?',
+        a: 'Never. All IGES tessellation and binary STL export happen inside your local browser tab.',
+      },
+    ],
     relatedSlugs: ['iges-viewer', 'step-to-stl', 'stl-viewer'],
   },
   {
@@ -368,7 +498,24 @@ export const TOOLS: ToolConfig[] = [
       'Preserves multi-part assemblies.',
       'No file size queue.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Why convert a MakerWorld or Bambu Studio .3MF file to .STL?',
+        a: 'Older slicers, resin tools (Chitubox/Lychee), CNC CAM packages, and CAD mesh importers often reject Bambu-flavored .3mf project files. Converting to binary STL produces a universal mesh that opens everywhere.',
+      },
+      {
+        q: 'Does converting 3MF to STL keep the original millimeter scale?',
+        a: 'Yes. 3MF stores explicit unit definitions inside its XML model header, and our converter preserves those millimeter dimensions in the exported binary STL.',
+      },
+      {
+        q: 'What happens to multi-color painting or slicer settings inside the .3MF?',
+        a: 'STL only stores triangle geometry, so Bambu/Prusa filament profiles and painted color zones are stripped—leaving clean geometry ready for your own slicer settings.',
+      },
+      {
+        q: 'Does 3MF to STL conversion work offline or without uploading files?',
+        a: 'Yes. The .3mf zip package is parsed directly inside browser memory with zero server uploads.',
+      },
+    ],
     relatedSlugs: ['3mf-viewer', 'stl-viewer', 'obj-to-stl'],
   },
   {
@@ -393,7 +540,24 @@ export const TOOLS: ToolConfig[] = [
       'Great for preparing AI-generated GLB models for slicers.',
       'Zero server uploads.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Can I convert AI-generated GLB models (Tripo, Meshy, Rodin) to STL for 3D printing?',
+        a: 'Yes. Most AI 3D generators export .glb files by default; drop them here to inspect triangle density and export a slicer-ready binary .stl immediately.',
+      },
+      {
+        q: 'Why does a GLB model converted to STL look very small in my slicer?',
+        a: 'glTF/GLB assets are typically normalized to ~1–2 meters or unit space, which slicers read as 1–2 millimeters. Resize to your target print height in mm inside Bambu Studio, PrusaSlicer, or Cura.',
+      },
+      {
+        q: 'Are PBR textures and colors from the GLB kept in the STL?',
+        a: 'No. Standard STL holds geometry only (single-material mesh). Check Wireframe mode to verify sculpted details are in the mesh geometry rather than normal maps.',
+      },
+      {
+        q: 'Does converting GLB to STL require an account or server upload?',
+        a: 'No. Conversion executes 100% locally in WebGL/JavaScript inside your browser tab.',
+      },
+    ],
     relatedSlugs: ['glb-viewer', 'stl-viewer', 'obj-to-stl'],
   },
   {
@@ -418,7 +582,24 @@ export const TOOLS: ToolConfig[] = [
       'Zero cloud uploads.',
       'Instant download.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Why convert an STL mesh into Wavefront OBJ format?',
+        a: 'OBJ is widely preferred in Blender, ZBrush, Maya, and Cinema 4D when you need clean vertex indexing, custom UV unwrapping, or material slot assignment.',
+      },
+      {
+        q: 'Does STL to OBJ work with both Binary and ASCII STL inputs?',
+        a: 'Yes. The local browser parser handles both binary and ASCII .stl files and writes a clean standards-compliant .obj mesh.',
+      },
+      {
+        q: 'Will converting STL to OBJ automatically turn triangles into quads?',
+        a: 'No. Format conversion preserves the exact triangle topology so zero detail is lost; if you need quad retopology for sculpting, run Tris to Quads (Alt+J) inside Blender after import.',
+      },
+      {
+        q: 'Is my STL file uploaded to convert it to OBJ?',
+        a: 'Never. All parsing and OBJ generation happen client-side on your machine.',
+      },
+    ],
     relatedSlugs: ['stl-viewer', 'obj-to-stl', 'stl-to-glb'],
   },
   {
@@ -443,7 +624,24 @@ export const TOOLS: ToolConfig[] = [
       'Client-side conversion.',
       'No registration required.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Why convert STL to GLB for websites, Shopify, or AR previews?',
+        a: 'Raw STL files are bulky and lack web material metadata. Converting to binary glTF 2.0 (.glb) produces a compact, GPU-ready file that embeds directly in Three.js, <model-viewer>, and Shopify 3D.',
+      },
+      {
+        q: 'Can I open the exported .GLB file in PowerPoint or AR viewers?',
+        a: 'Yes. Binary .glb files insert directly into Microsoft PowerPoint 3D slides, Android Scene Viewer AR, and modern web 3D frameworks.',
+      },
+      {
+        q: 'Does STL to GLB change my mesh dimensions?',
+        a: 'The geometry coordinates are preserved verbatim. Because glTF uses meters by convention while STL typically uses millimeters, check bounding dimensions before placing in AR scenes.',
+      },
+      {
+        q: 'Are my 3D print STL models uploaded during GLB conversion?',
+        a: 'No. Everything converts locally in your browser without sending files to any remote server.',
+      },
+    ],
     relatedSlugs: ['stl-viewer', 'glb-viewer', 'stl-to-obj'],
   },
   {
@@ -467,7 +665,24 @@ export const TOOLS: ToolConfig[] = [
       'Supports cross-section slicing and PNG snapshots.',
       'Free and private.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Can I view Wavefront .OBJ models without installing Blender or Maya?',
+        a: 'Yes. Drop any .obj file straight into this browser viewer to orbit, inspect wireframe topology, slice cross-sections, and check bounding-box dimensions locally.',
+      },
+      {
+        q: 'Why does my .OBJ file appear untextured or single-color?',
+        a: 'Wavefront .obj stores geometry while materials and image textures live in external .mtl and .png/.jpg files that browsers cannot read automatically from disk. For self-contained textured viewing, use .GLB.',
+      },
+      {
+        q: 'Can I export an opened .OBJ model to STL for 3D printing or GLB for web?',
+        a: 'Yes. Use the right-hand export panel to convert your loaded .obj directly into binary .stl or .glb locally.',
+      },
+      {
+        q: 'Does this OBJ viewer upload my 3D assets to the cloud?',
+        a: 'No. Three.js parses and renders your .obj file exclusively inside your local browser tab.',
+      },
+    ],
     relatedSlugs: ['obj-to-stl', 'stl-viewer', 'glb-viewer'],
   },
   {
@@ -491,7 +706,24 @@ export const TOOLS: ToolConfig[] = [
       'NDA-safe zero-upload WebAssembly architecture.',
       'Works on Windows, Mac, Linux, and mobile browsers with zero registration.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Which CAD and 3D mesh file formats does this universal viewer open?',
+        a: 'It opens engineering B-Rep formats (.step, .stp, .iges, .igs) via Open CASCADE WebAssembly alongside polygon formats (.stl, .obj, .3mf, .glb, .gltf, .fbx, .ply, .gcode) via Three.js.',
+      },
+      {
+        q: 'Can it open native SolidWorks (.SLDPRT) or AutoCAD (.DWG) files directly?',
+        a: 'Proprietary binary formats like .sldprt, .ipt, and .dwg require desktop CAD software to export as neutral ISO STEP (.step/.stp) or IGES (.igs), which then open natively here.',
+      },
+      {
+        q: 'What inspection tools are included for reviewing engineering parts?',
+        a: 'You can inspect X/Y/Z bounding dimensions in mm/cm/m/inches, count triangles, estimate closed volume, toggle wireframe, slice cross-sections, and hide individual assembly parts.',
+      },
+      {
+        q: 'Is this online CAD viewer safe for NDA manufacturing drawings?',
+        a: 'Yes. Zero files are uploaded to any server—parsing, tessellation, and WebGL rendering happen 100% locally on your device.',
+      },
+    ],
     relatedSlugs: ['step-viewer', 'stl-viewer', 'glb-viewer', 'iges-viewer'],
   },
   {
@@ -516,7 +748,24 @@ export const TOOLS: ToolConfig[] = [
       'Instant triangle count, surface area, and closed-volume diagnostics.',
       'Zero uploads or file size queues.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'What STL issues can this browser mesh inspector diagnose and clean up?',
+        a: 'It parses corrupted or bloated ASCII STL files, recomputes vertex normals, lets you visually spot missing faces or internal voids using Wireframe + Section slicing, and re-exports a clean binary STL.',
+      },
+      {
+        q: 'What causes non-manifold edge warnings in Cura, PrusaSlicer, or Bambu Studio?',
+        a: 'Non-manifold warnings occur when edges connect more than two triangles, shells self-intersect, or holes leave the mesh open—common in game rips or unmerged Blender modifiers.',
+      },
+      {
+        q: 'How can I verify my STL is scaled correctly before sending it to a 3D printer?',
+        a: 'Check the Inspector bounding-box readout in millimeters and estimated volume in cm³; unexpected values immediately flag inch/meter export mismatches.',
+      },
+      {
+        q: 'Are my prototype STL files uploaded to a third-party repair server?',
+        a: 'No. Inspection and binary STL re-export run completely inside your browser tab.',
+      },
+    ],
     relatedSlugs: ['stl-viewer', 'obj-to-stl', 'step-to-stl'],
   },
   {
@@ -540,7 +789,24 @@ export const TOOLS: ToolConfig[] = [
       'Supports bounding box checks, cross-sections, and PNG snapshots.',
       'One-click bridge to AI Studio Render.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Can I open Autodesk .FBX files in a browser without Maya, 3ds Max, or Unity?',
+        a: 'Yes. Drop binary or ASCII .fbx game assets, props, or architectural models onto the canvas to inspect geometry, hierarchy, and polygon counts locally.',
+      },
+      {
+        q: 'Can I convert an .FBX asset into .GLB or .STL right in this viewer?',
+        a: 'Yes. Once your .fbx model loads, click Export GLB for web/Three.js use or Export STL to prepare the mesh for 3D printing.',
+      },
+      {
+        q: 'Why might external textures not show up on some .FBX files?',
+        a: 'FBX files that link textures via local disk paths cannot load external image files inside a browser sandbox. Re-export with Embed Media enabled in Maya/Blender or convert to GLB.',
+      },
+      {
+        q: 'Are commercial game studio FBX assets uploaded to any server?',
+        a: 'No. Three.js parses and renders your .fbx entirely inside local browser memory.',
+      },
+    ],
     relatedSlugs: ['glb-viewer', 'obj-viewer', 'cad-viewer'],
   },
   {
@@ -565,7 +831,24 @@ export const TOOLS: ToolConfig[] = [
       'Outputs standard watertight STL and GLB meshes.',
       'Includes 20 free starter credits on signup.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'What kinds of PNG or JPG images produce the best 3D-printable STL?',
+        a: 'Single-subject photos with clean contrast, even lighting, and an uncluttered background reconstruct most accurately into watertight 3D figurines and props.',
+      },
+      {
+        q: 'When should I use SVG-to-STL or Lithophane Maker instead of AI Image-to-STL?',
+        a: 'Use our free local SVG-to-STL tool for crisp flat logos/keychains, Lithophane Maker for backlit photo plaques, and AI Image-to-3D for full 360-degree sculpted objects.',
+      },
+      {
+        q: 'Do I need to resize the AI-generated STL before printing?',
+        a: 'Yes. Neural 3D outputs are normalized to unit scale—check the millimeter bounding box here or set your desired height (e.g., 80 mm) in Bambu Studio, PrusaSlicer, or Cura.',
+      },
+      {
+        q: 'Is local STL preview and conversion free after generating my model?',
+        a: 'Yes. Local viewing, measurement, and STL/OBJ/GLB export are 100% free forever; only cloud GPU AI reconstruction uses credits (20 free starter credits included on signup).',
+      },
+    ],
     relatedSlugs: ['stl-viewer', 'stl-repair', 'text-to-stl'],
   },
   {
@@ -589,7 +872,24 @@ export const TOOLS: ToolConfig[] = [
       'Compatible with Marlin, Klipper, PrusaSlicer, Cura, and Bambu Studio.',
       'Zero server uploads.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Which 3D printer slicers and firmwares are compatible with this G-code viewer?',
+        a: 'It previews standard .gcode, .gco, and .g extrusion paths exported by Bambu Studio, OrcaSlicer, PrusaSlicer, and UltiMaker Cura for Marlin, Klipper, and RepRap printers.',
+      },
+      {
+        q: 'What should I check in a G-code preview before starting a long print?',
+        a: 'Orbit under the first layer to confirm overhangs have supports, verify X/Y/Z print envelope fits your build plate, and check for stray travel moves or floating layers.',
+      },
+      {
+        q: 'Can a .GCODE file be converted back into a solid CAD STEP file?',
+        a: 'No. G-code only stores nozzle motion commands and extrusion rates, not surface topology. Keep your original STL, 3MF, or STEP source whenever you need to edit the model.',
+      },
+      {
+        q: 'Are large multi-hour .gcode files uploaded to a remote server?',
+        a: 'No. The browser parses your .gcode toolpaths locally so custom printer start/end macros stay private.',
+      },
+    ],
     relatedSlugs: ['stl-viewer', '3mf-viewer', 'stl-repair'],
   },
   {
@@ -617,9 +917,20 @@ export const TOOLS: ToolConfig[] = [
     faqs: [
       {
         q: 'Can a browser tool convert an STL mesh directly into a smooth NURBS STEP file?',
-        a: 'Purely automated STL-to-STEP conversion produces heavy faceted solids with thousands of triangular B-Rep faces. For true parametric cylinders and fillets, decimate or verify the mesh here first, then run Convert Mesh (Prismatic/Faceted) in Fusion 360 or Shape from Mesh in FreeCAD.',
+        a: 'Purely automated STL-to-STEP conversion produces heavy faceted solids with thousands of triangular B-Rep faces. For true parametric cylinders and fillets, inspect and verify the mesh here first, then run Convert Mesh (Prismatic) in Fusion 360 or Shape from Mesh in FreeCAD.',
       },
-      ...COMMON_CAD_FAQS.slice(0, 3),
+      {
+        q: 'How many triangles is too dense for FreeCAD or SolidWorks STL-to-STEP conversion?',
+        a: 'Solid kernels slow down or crash above ~15,000–25,000 triangles. Use our Inspector readout to check your triangle count before attempting B-Rep sewing.',
+      },
+      {
+        q: 'What is the fastest free workflow to turn a simple STL bracket into STEP?',
+        a: 'Verify scale and manifoldness here, decimate dense curved faces in Blender or MeshLab if needed, import into FreeCAD (Part workbench -> Create shape from mesh -> Convert to solid), and export ISO STEP AP214.',
+      },
+      {
+        q: 'Can I verify the final converted .STEP file in this same page?',
+        a: 'Yes. Drop the exported .step or .stp solid back into the canvas above to confirm dimensions in mm and ensure the solid is watertight.',
+      },
     ],
     relatedSlugs: ['step-to-stl', 'stl-repair', 'stl-viewer'],
   },
@@ -644,7 +955,24 @@ export const TOOLS: ToolConfig[] = [
       'Zero uploads or file size limits.',
       'Instant conversion to 3D-printable STL.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'What is a .PLY file and where is it commonly used?',
+        a: 'PLY (Polygon File Format / Stanford Triangle Format) is widely output by 3D scanners (Revopoint, EinScan, LiDAR apps), photogrammetry pipelines, and MeshLab for storing high-density scanned meshes.',
+      },
+      {
+        q: 'Can I convert a scanned .PLY mesh to .STL for 3D printing?',
+        a: 'Yes. If your .ply contains polygon faces (not just raw unmeshed point clouds), load it here to check scale in mm and export a binary .stl directly.',
+      },
+      {
+        q: 'Does this viewer support both ASCII and binary .PLY files?',
+        a: 'Yes. The client-side PLYLoader reads both binary and ASCII Polygon File Format meshes directly in WebGL.',
+      },
+      {
+        q: 'Are sensitive medical, dental, or reverse-engineering 3D scans uploaded?',
+        a: 'Never. All .ply parsing and STL/GLB export run strictly inside local browser memory.',
+      },
+    ],
     relatedSlugs: ['stl-viewer', 'obj-viewer', 'cad-viewer'],
   },
   {
@@ -669,7 +997,24 @@ export const TOOLS: ToolConfig[] = [
       'Zero uploads, NDA-safe for prototypes.',
       'Bridges directly to 3D Print Cost Calculator.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'What editing and QA operations can I perform on an STL file in the browser?',
+        a: 'You can inspect triangle topology in wireframe, cut live X/Y/Z cross-sections to check internal wall clearances, verify bounding dimensions in mm/inches, normalize normals, and re-export clean binary STL, OBJ, or GLB.',
+      },
+      {
+        q: 'Why re-export an ASCII STL as a Binary STL before slicing?',
+        a: 'Binary STL files are typically 4x–6x smaller than ASCII STL and load significantly faster in Bambu Studio, Cura, and web viewers with identical geometric precision.',
+      },
+      {
+        q: 'How do I estimate filament weight and print cost for my inspected STL?',
+        a: 'Note the estimated closed volume (cm³) in the Inspector panel, then plug it into our free 3D Print Cost Calculator to compute PLA/PETG/ABS material weight and print cost.',
+      },
+      {
+        q: 'Do I need to create an account to inspect or export STL files?',
+        a: 'No. Local STL inspection, sectioning, and export are 100% free with no login and zero file uploads.',
+      },
+    ],
     relatedSlugs: ['stl-repair', 'stl-viewer', 'obj-to-stl'],
   },
   {
@@ -694,7 +1039,24 @@ export const TOOLS: ToolConfig[] = [
       'Includes 20 free credits on signup.',
       'Compatible with Bambu Studio and Cura.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'How does Text-to-STL differ from general artistic AI 3D generators?',
+        a: 'Artistic AI meshes approximate shapes visually without exact tolerances. Our Parametric CAD AI generates real millimeter-driven mechanical brackets, flanges, and enclosures with editable sliders before exporting binary STL.',
+      },
+      {
+        q: 'Can I tweak hole diameters and wall thickness after generating from text?',
+        a: 'Yes. Every generated parametric part exposes live millimeter sliders in the browser so you can adjust bolt spacing, length, or wall thickness and re-export STL instantly.',
+      },
+      {
+        q: 'Are generated STL files watertight and ready for FDM or resin slicers?',
+        a: 'Yes. Geometry is built programmatically in Three.js with clean closed primitives and exported as standard millimeter-scaled binary STL.',
+      },
+      {
+        q: 'How much does it cost to generate a model from a text prompt?',
+        a: 'New accounts receive 20 free starter credits to test Parametric CAD AI, and inspecting or re-exporting any local STL mesh is always free.',
+      },
+    ],
     relatedSlugs: ['image-to-stl', 'stl-viewer', 'stl-repair'],
   },
   {
@@ -719,7 +1081,24 @@ export const TOOLS: ToolConfig[] = [
       'Exports compact binary .glb ready for web and AR viewers.',
       'Supports instant dimension inspection before export.',
     ],
-    faqs: COMMON_CAD_FAQS,
+    faqs: [
+      {
+        q: 'Why convert Wavefront .OBJ to .GLB for web and mobile apps?',
+        a: 'Plain-text .obj files are slow to parse on mobile browsers and huge over HTTP. Binary glTF 2.0 (.glb) compresses geometry buffers for instant GPU upload in Three.js, Babylon.js, and Shopify 3D.',
+      },
+      {
+        q: 'Does OBJ to GLB preserve object groups and smooth normals?',
+        a: 'Yes. Named mesh nodes and surface normals from your .obj file are carried into the glTF 2.0 scene graph during local export.',
+      },
+      {
+        q: 'Can I check triangle count before converting OBJ to GLB for AR?',
+        a: 'Yes. The Inspector displays total triangle count and bounding-box dimensions so you can verify your mesh stays within web/AR performance budgets (typically under 100k triangles).',
+      },
+      {
+        q: 'Are my 3D product .OBJ files uploaded to a conversion server?',
+        a: 'No. Conversion runs completely inside your browser tab with zero server transmission.',
+      },
+    ],
     relatedSlugs: ['glb-viewer', 'obj-viewer', 'step-to-glb'],
   },
   {

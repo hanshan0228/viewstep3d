@@ -49,7 +49,10 @@ run_worker_first = [
   "/blog/sharecad-and-autodesk-viewer-alternatives",
   "/blog/what-are-stl-files-3d-printing-guide",
   "/blog/what-is-a-glb-file-gltf-explained",
-  "/fr/blog/sharecad-and-autodesk-viewer-alternatives"
+  "/*/blog/fix-non-manifold-edges-and-watertight-stl-online",
+  "/*/blog/sharecad-and-autodesk-viewer-alternatives",
+  "/*/blog/what-are-stl-files-3d-printing-guide",
+  "/*/blog/what-is-a-glb-file-gltf-explained"
 ]
 
 [vars]

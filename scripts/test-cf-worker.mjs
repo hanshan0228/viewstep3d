@@ -70,10 +70,21 @@ test('dist-cf/assets contains pre-rendered SEO, locale, WASM and 404 assets', ()
     const html = fs.readFileSync(path.join(assetsDir, rel), 'utf8');
     assert.match(html, re, `Unexpected <title> in ${rel}`);
   }
-  for (const noindexRel of ['dashboard.html', 'admin.html']) {
+  for (const noindexRel of [
+    'dashboard.html',
+    'admin.html',
+    'login.html',
+    'de/login.html',
+    'zh/step-viewer.html',
+    'de/pricing.html',
+  ]) {
     const html = fs.readFileSync(path.join(assetsDir, noindexRel), 'utf8');
-    assert.match(html, /name="robots"\s+content="noindex,\s*nofollow"/i, `Missing noindex in ${noindexRel}`);
+    assert.match(html, /name="robots"\s+content="noindex,/i, `Missing noindex in ${noindexRel}`);
   }
+  const zhStepHtml = fs.readFileSync(path.join(assetsDir, 'zh/step-viewer.html'), 'utf8');
+  assert.match(zhStepHtml, /rel="canonical"\s+href="https:\/\/viewstep3d\.com\/step-viewer"/);
+  const enStepHtml = fs.readFileSync(path.join(assetsDir, 'step-viewer.html'), 'utf8');
+  assert.doesNotMatch(enStepHtml, /hrefLang="zh"/i, 'English tool page should not emit hreflang to noindex locale');
   const aiRenderHtml = fs.readFileSync(path.join(assetsDir, 'ai/ai-render.html'), 'utf8');
   assert.match(aiRenderHtml, /Anodized Aluminum/);
   assert.match(aiRenderHtml, /Matte Polymer/);
@@ -98,6 +109,11 @@ test('dist-cf/assets contains pre-rendered SEO, locale, WASM and 404 assets', ()
       `Consolidated slug still present in sitemap: ${consolidated}`
     );
   }
+  assert.doesNotMatch(
+    sitemap,
+    /<loc>https:\/\/viewstep3d\.com\/(?:de|ja|zh|es|fr)\/.+<\/loc>/,
+    'Non-English inner pages should not be listed in sitemap'
+  );
   const llms = fs.readFileSync(path.join(assetsDir, 'llms.txt'), 'utf8');
   assert.match(llms, /ViewStep3D/);
 });
@@ -148,6 +164,9 @@ test('worker redirects www and /en prefix cleanly without touching API', async (
     ['https://viewstep3d.com/3d-visualizer', 'https://viewstep3d.com/cad-viewer'],
     ['https://viewstep3d.com/view-step-without-cad', 'https://viewstep3d.com/view-step-file-online'],
     ['https://viewstep3d.com/ja/view-step-without-cad', 'https://viewstep3d.com/ja/view-step-file-online'],
+    ['https://viewstep3d.com/zh/blog/fix-non-manifold-edges-and-watertight-stl-online', 'https://viewstep3d.com/stl-repair'],
+    ['https://viewstep3d.com/es/blog/what-is-a-glb-file-gltf-explained', 'https://viewstep3d.com/glb-viewer'],
+    ['https://viewstep3d.com/fr/blog/sharecad-and-autodesk-viewer-alternatives', 'https://viewstep3d.com/step-viewer'],
   ];
   for (const [fromUrl, toUrl] of consolidatedRedirects) {
     const res = await worker.fetch(new Request(fromUrl), fakeEnv, ctx);

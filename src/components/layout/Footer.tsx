@@ -107,7 +107,7 @@ export function Footer({ locale, dict }: FooterProps) {
               </Link>
             </li>
             <li>
-              <Link href={localePath(locale, '/pricing')} className="hover:text-slate-950">
+              <Link href="/pricing" className="hover:text-slate-950">
                 {dict.nav.pricing}
               </Link>
             </li>

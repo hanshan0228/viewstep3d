@@ -45,24 +45,19 @@ export async function generateMetadata({
   const rawTool = getToolBySlug(toolSlug);
   if (!rawTool) return {};
   const tool = localizeTool(rawTool, locale);
-
-  const languages: Record<string, string> = {};
-  for (const loc of LOCALES) {
-    languages[loc] = absoluteLocaleUrl(loc, `/${tool.slug}`);
-  }
-  languages['x-default'] = absoluteLocaleUrl('en', `/${tool.slug}`);
+  const canonicalUrl = absoluteLocaleUrl('en', `/${tool.slug}`);
 
   return {
     title: tool.title,
     description: tool.description,
     alternates: {
-      canonical: absoluteLocaleUrl(locale, `/${tool.slug}`),
-      languages,
+      canonical: canonicalUrl,
     },
+    ...(locale !== 'en' ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: tool.title,
       description: tool.description,
-      url: absoluteLocaleUrl(locale, `/${tool.slug}`),
+      url: canonicalUrl,
       siteName: SITE_NAME,
       type: 'website',
     },
